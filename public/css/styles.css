@@ -508,3 +508,22 @@ select {
 
 /* Mensajes de estado: bajo el control al que pertenecen, no al lado */
 .msg:not(:empty) { display: block; width: fit-content; flex-basis: 100%; margin: .6rem 0 0; }
+
+/* ===== Modal de mapas: título en una línea y layouts a la misma altura ===== */
+#map-title { display: flex; align-items: center; flex-wrap: nowrap; gap: .5rem; white-space: nowrap; overflow-x: auto; }
+#map-title .disp-chip { display: inline-flex; width: auto; min-height: 0; padding: .2rem .6rem; font-size: .8rem; white-space: nowrap; }
+#map-title .muted { font-size: .85rem; }
+.map-grid { align-items: stretch; }
+.map-fig img { width: 100%; height: 58vh; max-height: 520px; object-fit: fill; }
+
+/* ===== Diálogo Compartir torneo ===== */
+.share-list { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .45rem; }
+.share-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .55rem .75rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--card); }
+.share-who { display: flex; align-items: baseline; flex-wrap: wrap; gap: .4rem; min-width: 0; }
+.share-who strong { font-weight: 700; color: var(--ink); }
+.share-user { color: var(--muted); font-size: .8rem; }
+.share-empty { padding: .6rem .75rem; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--radius-sm); }
+.list-dlg-body h3.share-h { font-family: var(--body); font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 1rem 0 .2rem; }
+.share-add { display: flex; align-items: flex-end; gap: .6rem; flex-wrap: wrap; margin-top: .6rem; }
+.share-add .field { flex: 1 1 14rem; margin: 0; }
+.share-add .btn[disabled] { opacity: .45; box-shadow: none; }

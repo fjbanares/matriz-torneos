@@ -958,12 +958,17 @@ async function askPredict() {
 // ---------- Compartir torneo (solo propietario) ----------
 function renderShare(d) {
   $('share-members').innerHTML = d.members.length
-    ? d.members.map((m) => `<li>${esc(m.displayName)} <small class="muted">(${esc(m.username)})</small>
-        <button type="button" class="btn danger small" data-action="share-remove" data-id="${m.id}">Quitar acceso<span class="sr-only"> ${esc(m.displayName)}</span></button></li>`).join('')
-    : '<li class="muted">Nadie más tiene acceso.</li>';
-  $('share-candidate').innerHTML = d.candidates.map((c) =>
-    `<option value="${c.id}">${esc(c.displayName)} (${esc(c.username)})</option>`).join('');
-  $('share-form').querySelector('button').disabled = d.candidates.length === 0;
+    ? d.members.map((m) => `<li class="share-row">
+        <div class="share-who"><strong>${esc(m.displayName)}</strong><span class="share-user">${esc(m.username)}</span></div>
+        <button type="button" class="btn small danger" data-action="share-remove" data-id="${m.id}">Quitar acceso<span class="sr-only"> a ${esc(m.displayName)}</span></button>
+      </li>`).join('')
+    : '<li class="share-empty">Todavía no has compartido este torneo con nadie.</li>';
+  const hasCandidates = d.candidates.length > 0;
+  $('share-candidate').innerHTML = hasCandidates
+    ? d.candidates.map((c) => `<option value="${c.id}">${esc(c.displayName)} (${esc(c.username)})</option>`).join('')
+    : '<option value="">No hay más usuarios disponibles</option>';
+  $('share-candidate').disabled = !hasCandidates;
+  $('share-form').querySelector('button').disabled = !hasCandidates;
 }
 
 async function openShare() {
@@ -1077,6 +1082,8 @@ async function suggestRow(i) {
         m.cells[i][j] = out.score;
         filled++;
       } else {
+        // Sin sugerencia para este cruce: la casilla queda vacía ("-")
+        m.cells[i][j] = null;
         skipped.push(`${r.faction} (${out?.reason || 'sin dato'})`);
       }
     });
