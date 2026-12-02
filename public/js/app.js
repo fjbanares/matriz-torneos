@@ -22,6 +22,7 @@ const S = {
   busyRow: null,     // fila en la que se están calculando sugerencias
   adminUsers: [],   // usuarios del panel de administración
   aiBusy: false,    // hay una predicción de la IA en curso
+  flip: false,      // matriz volteada (solo lectura)
   pred: null,       // predicción guardada de la matriz activa: { key, prediction }
   bcpEvent: null,    // datos del evento leídos en la validación de BCP
   listEdit: null,    // lista de rival que se está editando
@@ -431,6 +432,7 @@ $('new-form').addEventListener('submit', async (e) => {
 // ---------- Torneo: carga y guardado ----------
 async function openTournament(id) {
   if (S.aiBusy) return setStatus('Consulta en curso, espere a que termine.', 'error');
+  S.flip = false;
   await flush();
   try {
     const data = await api(`/tournaments/${id}`);
@@ -531,6 +533,7 @@ const scoreClass = (v) => (v ? `sc-${v}` : '');
 const STAR_PATH = 'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8 5.8 21l1.2-6.9-5-4.9 6.9-1z';
 const WAND_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20L14 10"/><path d="M15 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/><path d="M19 12l.7 1.3 1.3.7-1.3.7-.7 1.3-.7-1.3-1.3-.7 1.3-.7z"/></svg>';
 const REPORT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 3h6v3H9z"/><path d="M8 11h8M8 15h8M8 19h5"/></svg>';
+const MAP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>';
 const starIcon = (on) => (on
   ? `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${STAR_PATH}"/></svg>`
   : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="${STAR_PATH}"/></svg>`);
@@ -574,9 +577,101 @@ function renderEmpty() {
     <button type="button" class="btn primary" data-action="add-matrix">Crear la primera matriz</button></div>`;
 }
 
+// Valor visto desde el lado del rival (la matriz del rival es la inversa: 8 − valor)
+const inv = (v) => (typeof v === 'number' ? 8 - v : null);
+
+const FLIP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg>';
+
+// Vista volteada: rivales en filas, nuestros jugadores en columnas. Mismo aspecto que la matriz normal; solo lectura.
+function renderFlipPanel(m) {
+  const panel = $('matrix-panel');
+  const n = S.T.playersPerTeam;
+  const idx = range(0, n - 1);
+  const dispLabel = (k) => (S.meta.dispositions.find((d) => d.key === k) || { label: '' }).label;
+  const star = (on) => `<span class="star ro" aria-pressed="${on}" aria-label="${on ? 'Elige mapa' : 'Sin mapa'}">${starIcon(on)}</span>`;
+
+  const colgroup = `<colgroup><col class="col-name"><col class="col-fac"><col class="col-disp">${
+    idx.map((i) => (m.hiddenRows[i] ? '<col class="col-hidden">' : '<col class="col-rival">')).join('')
+  }<col class="col-avg"></colgroup>`;
+
+  const ownHeadRow = (k) => idx.map((i) => {
+    if (m.hiddenRows[i]) return k === 1
+      ? `<th scope="col" class="c-hidden">${eyeBtn('toggle-row', i, true, `jugador ${i + 1}`)}</th>`
+      : '<th class="c-hidden"></th>';
+    const own = S.T.own[i];
+    if (k === 1) {
+      return `<th scope="col"><div class="cf">${eyeBtn('toggle-row', i, false, `jugador ${i + 1}`)}
+        <span class="name-in ro" title="${esc(own.name || '')}">${esc(own.name || `Jugador ${i + 1}`)}</span></div></th>`;
+    }
+    if (k === 2) return `<th scope="col"><span class="fac-sel ro" title="${esc(own.faction || '')}">${esc(own.faction || 'Sin ejército')}</span></th>`;
+    return `<th scope="col"><span class="disp-sel ro ${dispClass(own.disposition)}">${esc(dispLabel(own.disposition) || 'Sin disposición')}</span></th>`;
+  }).join('');
+
+  const visibleOwn = idx.filter((i) => !m.hiddenRows[i]);
+  const avgOf = (vals) => {
+    const nums = vals.filter((v) => typeof v === 'number');
+    return nums.length ? (nums.reduce((x, y) => x + y, 0) / nums.length).toFixed(1) : '–';
+  };
+
+  const body = idx.map((j) => {
+    const rv = m.rivals[j];
+    if (m.hiddenCols[j]) {
+      return `<tr><th scope="row" class="sticky">${eyeBtn('toggle-col', j, true, `rival ${j + 1}`)}</th><td colspan="${2 + idx.length + 1}"></td></tr>`;
+    }
+    const listBtn = rv.listUrl
+      ? `<a class="report" href="${esc(rv.listUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Ver la lista de ${esc(rv.name || 'rival')} en BCP" title="Ver la lista en BCP">${REPORT_SVG}</a>`
+      : `<button type="button" class="report" data-action="list-open" data-j="${j}" aria-label="Ver la lista de ${esc(rv.name || `rival ${j + 1}`)}" title="Lista del rival">${REPORT_SVG}</button>`;
+    const cells = idx.map((i) => {
+      if (m.hiddenRows[i]) return '<td class="c-hidden"></td>';
+      const v = inv(m.cells[i][j]);
+      const on = Boolean(m.mapCells && m.mapCells[i] && m.mapCells[i][j]);
+      return `<td class="cell ${on ? 'cell-map' : ''}"><div class="cell-inner">
+        <span class="cell-sel ro ${v ? 'sc-' + v : ''}">${v ?? '–'}</span>${star(on)}</div></td>`;
+    }).join('');
+    const rowAvg = avgOf(visibleOwn.map((i) => inv(m.cells[i][j])));
+    return `<tr>
+      <th scope="row" class="sticky"><div class="cf">${eyeBtn('toggle-col', j, false, `rival ${j + 1}`)}
+        <span class="name-in ro" title="${esc(rv.name || '')}">${esc(rv.name || `Rival ${j + 1}`)}</span></div></th>
+      <td><div class="cf">${listBtn}<span class="fac-sel ro" title="${esc(rv.faction || '')}">${esc(rv.faction || 'Sin ejército')}</span></div></td>
+      <td><span class="disp-sel ro ${dispClass(rv.disposition)}">${esc(dispLabel(rv.disposition) || 'Sin disposición')}</span></td>
+      ${cells}
+      <td class="avg c-avg">${rowAvg}</td>
+    </tr>`;
+  }).join('');
+
+  const foot = idx.map((i) => (m.hiddenRows[i] ? '<td class="c-hidden"></td>'
+    : `<td class="avg">${avgOf(idx.filter((j) => !m.hiddenCols[j]).map((j) => inv(m.cells[i][j])))}</td>`)).join('');
+  const all = visibleOwn.flatMap((i) => idx.filter((j) => !m.hiddenCols[j]).map((j) => inv(m.cells[i][j])));
+
+  panel.innerHTML = `
+    <div class="panel-head">
+      <div class="rival-title">
+        <h2>${esc(m.rivalName || 'Equipo rival')} <span class="badge">Vista invertida · solo lectura</span></h2>
+      </div>
+      <p class="hint">Rivales en filas, tus jugadores en columnas. Puedes ocultar filas y columnas y abrir las listas.</p>
+      <div class="head-actions">
+        <button type="button" class="btn small" data-action="legend-open">Leyenda de colores</button>
+        <button type="button" class="btn small icon-btn" data-action="flip-toggle" aria-pressed="true" aria-label="Volver a la vista normal" title="Volver a la vista normal">${FLIP_SVG}</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="matrix flip">
+        ${colgroup}
+        <thead>
+          <tr><th rowspan="3" class="sticky">Rival</th><th rowspan="3">Ejército</th><th rowspan="3">Disposición</th>${ownHeadRow(1)}<th rowspan="3" class="avg">Prom.</th></tr>
+          <tr>${ownHeadRow(2)}</tr>
+          <tr>${ownHeadRow(3)}</tr>
+        </thead>
+        <tbody>${body}</tbody>
+        <tfoot><tr><th scope="row" class="sticky">Promedio</th><td colspan="2"></td>${foot}<td class="avg c-avg">${avgOf(all)}</td></tr></tfoot>
+      </table>
+    </div>`;
+}
+
 function renderPanel() {
   const m = activeMatrix();
   if (!m) return renderEmpty();
+  if (S.flip) return renderFlipPanel(m);
 
   const T = S.T;
   const idx = matrixIndex(m.id);
@@ -648,6 +743,8 @@ function renderPanel() {
           aria-label="Valoración de ${who} contra ${rivalName}">${scoreOpts(v)}</select>
         <button type="button" class="star" data-action="map" data-i="${i}" data-j="${j}"
           aria-pressed="${onMap}" aria-label="Elige mapa: ${who} contra ${rivalName}">${starIcon(onMap)}</button>
+        <button type="button" class="map-btn" data-action="map-view" data-i="${i}" data-j="${j}"
+          aria-label="Ver los mapas de ${who} contra ${rivalName}" title="Ver los mapas">${MAP_SVG}</button>
       </div></td>`;
     }).join('');
     const busy = S.busyRow === i;
@@ -677,11 +774,14 @@ function renderPanel() {
       <p class="hint">${isFirst
         ? 'Matriz 1: define tus jugadores en las filas. Se comparten con todas las matrices.'
         : 'Tus jugadores se comparten desde la primera matriz. Aquí defines el equipo rival de esta ronda.'}</p>
-      <button type="button" class="btn small" data-action="legend-open">Leyenda de colores</button>
-      <button type="button" class="btn danger small" data-action="del-matrix" data-id="${m.id}">Eliminar matriz</button>
+      <div class="head-actions">
+        <button type="button" class="btn small" data-action="legend-open">Leyenda de colores</button>
+        <button type="button" class="btn small icon-btn" data-action="flip-toggle" aria-pressed="false" aria-label="Invertir la matriz" title="Invertir la matriz">${FLIP_SVG}</button>
+        <button type="button" class="btn danger small" data-action="del-matrix" data-id="${m.id}">Eliminar matriz</button>
+      </div>
     </div>
     <div class="table-wrap">
-      <table>
+      <table class="matrix">
         <caption class="sr-only">Matriz ${idx + 1}: valoración de tus jugadores frente a los rivales</caption>
         ${colgroup}
         <thead>
@@ -752,8 +852,13 @@ const fmt1 = (x) => Number(x).toLocaleString('es-ES', { minimumFractionDigits: 1
 const pctTxt = (p) => `${Math.round(p * 100)} %`;
 
 function predictionView(result, model, createdAt) {
-  const p = result.plan;
   const when = new Date(createdAt).toLocaleString('es-ES');
+  // Predicciones guardadas con una versión anterior del cálculo no tienen todos los campos
+  if (!result || !result.plan || !Array.isArray(result.plan.defenderOptions) || !Array.isArray(result.plan.opponentMixedDefender)) {
+    return `<p class="pred-meta">Guardado el ${esc(when)} · ${esc(model)}</p>
+      <div class="pred-ai err">Esta predicción se calculó con una versión anterior. Pulsa de nuevo <strong>Predecir el futuro…</strong> para verla completa.</div>`;
+  }
+  const p = result.plan;
   const aiText = result.explanation
     ? `<div class="pred-ai">${esc(result.explanation)}</div>`
     : `<div class="pred-ai err">La explicación no está disponible: ${esc(result.explanationError || 'sin respuesta de la IA')}. El cálculo sí se ha guardado.</div>`;
@@ -822,6 +927,14 @@ async function ensurePrediction() {
 // Lanza la predicción para la matriz activa; bloquea la navegación hasta que termina
 async function askPredict() {
   if (S.aiBusy || !S.T) return;
+  const cur = activeMatrix();
+  const visOwn = S.T.own.filter((_, i) => !cur.hiddenRows[i]).length;
+  const visRivals = cur.rivals.filter((_, j) => !cur.hiddenCols[j]).length;
+  if (visOwn !== visRivals) {
+    const msg = `La matriz no es correcta: hay ${visOwn} jugadores propios visibles y ${visRivals} rivales visibles. Deben ser iguales para predecir.`;
+    if ($('ai-status')) $('ai-status').textContent = msg;
+    return setStatus(msg, 'error');
+  }
   const key = predKey();
   const position = activeIndex();
   S.aiBusy = true;
@@ -875,6 +988,40 @@ $('share-form').addEventListener('submit', async (e) => {
     setMsg($('share-msg'), err.message, 'error');
   }
 });
+
+// ---------- Mapas de cada cruce de disposiciones (Warhammer Event Companion) ----------
+let mapIndex = null;
+async function getMapIndex() {
+  if (!mapIndex) {
+    mapIndex = await fetch('/maps/index.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  }
+  return mapIndex;
+}
+
+async function openMaps(i, j) {
+  const m = activeMatrix();
+  if (!m) return;
+  const own = S.T.own[i];
+  const rv = m.rivals[j];
+  const dispName = (k) => (dispOf(k) || { label: '' }).label;
+  const body = $('map-body');
+  const chip = (k) => (k ? `<span class="disp-chip ${dispClass(k)}">${esc(dispName(k))}</span>` : '<span class="muted">Sin disposición</span>');
+  $('map-title').innerHTML = `Mapas: ${chip(own.disposition)} <span class="muted">vs</span> ${chip(rv.disposition)}`;
+  if (!own.disposition || !rv.disposition) {
+    body.innerHTML = '<p class="hint">Elige la disposición de los dos jugadores para ver sus mapas.</p>';
+  } else {
+    const key = [own.disposition, rv.disposition].sort().join('|');
+    const entry = (await getMapIndex())[key];
+    if (!entry) {
+      body.innerHTML = `<p class="hint">Todavía no hay mapas cargados para este cruce (${esc(dispName(own.disposition))} vs ${esc(dispName(rv.disposition))}).</p>`;
+    } else {
+      body.innerHTML = ['A', 'B', 'C'].map((l) => (entry[l]
+        ? `<figure class="map-fig"><img src="/maps/${esc(entry[l])}" alt="Layout ${l}" loading="lazy"><figcaption>Layout ${l}</figcaption></figure>`
+        : `<figure class="map-fig map-missing"><figcaption>Layout ${l} · pendiente</figcaption></figure>`)).join('');
+    }
+  }
+  $('map-dialog').showModal();
+}
 
 // ---------- Lista de un rival (texto a mano; enlace de BCP si existe) ----------
 function openListDialog(j) {
@@ -1164,6 +1311,9 @@ document.addEventListener('click', async (e) => {
       .catch((err) => setMsg($('share-msg'), err.message, 'error'));
   }
   if (action === 'ai-predict') return askPredict();
+  if (action === 'flip-toggle') { S.flip = !S.flip; return renderPanel(); }
+  if (action === 'map-view') return openMaps(Number(btn.dataset.i), Number(btn.dataset.j));
+  if (action === 'map-close') return $('map-dialog').close();
   if (action === 'legend-open') return $('legend-dialog').showModal();
   if (action === 'legend-close') return $('legend-dialog').close();
   if (action === 'list-open') return openListDialog(Number(btn.dataset.j));

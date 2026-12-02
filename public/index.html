@@ -114,8 +114,8 @@
             <p class="meta" id="tournament-meta"></p>
           </div>
           <div class="t-tools">
-            <button type="button" class="btn small" data-action="share-open" id="share-open" hidden>Compartir</button>
             <span class="save-status" id="save-status" aria-live="polite"></span>
+            <button type="button" class="btn small" data-action="share-open" id="share-open" hidden>Compartir</button>
           </div>
         </div>
         <div class="tabs-bar" id="tabs" role="tablist" aria-label="Matrices del torneo"></div>
@@ -250,6 +250,17 @@
       </section>
     </main>
   </div>
+
+  <!-- MAPAS DEL CRUCE (Layout A, B y C) -->
+  <dialog id="map-dialog" class="list-dlg map-dlg" aria-labelledby="map-title">
+    <div class="list-dlg-body">
+      <h2 id="map-title">Mapas</h2>
+      <div id="map-body" class="map-grid"></div>
+      <div class="dlg-actions">
+        <button type="button" class="btn primary" data-action="map-close">Cerrar</button>
+      </div>
+    </div>
+  </dialog>
 
   <!-- LEYENDA DE COLORES DE LA MATRIZ -->
   <dialog id="legend-dialog" class="list-dlg" aria-labelledby="legend-title">

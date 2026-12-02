@@ -273,4 +273,28 @@ function computePlan(state, position) {
   };
 }
 
-module.exports = { computePlan, solveGame };
+// Solo se calcula con los jugadores y rivales visibles en la matriz (los ocultos se ignoran).
+// Si el número de jugadores visibles de cada lado no coincide, no se calcula nada.
+function visibleState(state, position) {
+  const m = state.matrices[position];
+  if (!m) return { error: 'La matriz indicada no existe' };
+  const rows = state.own.map((_, i) => i).filter((i) => !(m.hiddenRows && m.hiddenRows[i]));
+  const cols = m.rivals.map((_, j) => j).filter((j) => !(m.hiddenCols && m.hiddenCols[j]));
+  if (rows.length !== cols.length) {
+    return {
+      error: `La matriz no es correcta: hay ${rows.length} jugadores propios visibles y ${cols.length} rivales visibles. Deben ser iguales para predecir.`,
+    };
+  }
+  return {
+    state: {
+      own: rows.map((i) => state.own[i]),
+      matrices: [{
+        rivals: cols.map((j) => m.rivals[j]),
+        cells: rows.map((i) => cols.map((j) => (m.cells[i] ? m.cells[i][j] : null))),
+        mapCells: rows.map((i) => cols.map((j) => Boolean(m.mapCells && m.mapCells[i] && m.mapCells[i][j]))),
+      }],
+    },
+  };
+}
+
+module.exports = { computePlan, solveGame, visibleState };

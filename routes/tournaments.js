@@ -8,7 +8,7 @@ const { isBcpEventUrl } = require('../validate');
 const { fetchEvent, BcpError } = require('../bcp/fetch');
 const { sanitizeBcpEvent } = require('../validate');
 const { buildExplainPrompt } = require('../ai/prompt');
-const { computePlan } = require('../ai/engine');
+const { computePlan, visibleState } = require('../ai/engine');
 const { callOpenRouter, parseJsonAnswer } = require('../ai/openrouter');
 const { buildFromImport, summarize } = require('../bcp/normalize');
 
@@ -362,8 +362,10 @@ router.post('/:id/predict', async (req, res) => {
     return res.status(400).json({ error: 'La matriz indicada no existe' });
   }
 
-  // 1) Cálculo exacto (no depende de la IA)
-  const plan = computePlan(v.value, position);
+  // 1) Cálculo exacto solo con jugadores y rivales visibles (no depende de la IA)
+  const vis = visibleState(v.value, position);
+  if (vis.error) return res.status(400).json({ error: vis.error });
+  const plan = computePlan(vis.state, 0);
   if (plan.error) return res.status(400).json({ error: plan.error });
 
   // 2) La IA solo explica el resultado. Si no está configurada o falla, se guarda el cálculo igualmente

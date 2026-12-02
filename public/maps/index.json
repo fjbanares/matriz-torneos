@@ -1,0 +1,77 @@
+{
+  "take-and-hold|take-and-hold": {
+    "A": "take-and-hold__take-and-hold_A.jpg",
+    "B": "take-and-hold__take-and-hold_B.jpg",
+    "C": "take-and-hold__take-and-hold_C.jpg"
+  },
+  "purge-the-foe|take-and-hold": {
+    "A": "purge-the-foe__take-and-hold_A.jpg",
+    "B": "purge-the-foe__take-and-hold_B.jpg",
+    "C": "purge-the-foe__take-and-hold_C.jpg"
+  },
+  "disruption|take-and-hold": {
+    "A": "disruption__take-and-hold_A.jpg",
+    "B": "disruption__take-and-hold_B.jpg",
+    "C": "disruption__take-and-hold_C.jpg"
+  },
+  "reconnaissance|take-and-hold": {
+    "A": "reconnaissance__take-and-hold_A.jpg",
+    "B": "reconnaissance__take-and-hold_B.jpg",
+    "C": "reconnaissance__take-and-hold_C.jpg"
+  },
+  "priority-assets|take-and-hold": {
+    "A": "priority-assets__take-and-hold_A.jpg",
+    "B": "priority-assets__take-and-hold_B.jpg",
+    "C": "priority-assets__take-and-hold_C.jpg"
+  },
+  "purge-the-foe|purge-the-foe": {
+    "A": "purge-the-foe__purge-the-foe_A.jpg",
+    "B": "purge-the-foe__purge-the-foe_B.jpg",
+    "C": "purge-the-foe__purge-the-foe_C.jpg"
+  },
+  "disruption|purge-the-foe": {
+    "A": "disruption__purge-the-foe_A.jpg",
+    "B": "disruption__purge-the-foe_B.jpg",
+    "C": "disruption__purge-the-foe_C.jpg"
+  },
+  "purge-the-foe|reconnaissance": {
+    "A": "purge-the-foe__reconnaissance_A.jpg",
+    "B": "purge-the-foe__reconnaissance_B.jpg",
+    "C": "purge-the-foe__reconnaissance_C.jpg"
+  },
+  "priority-assets|purge-the-foe": {
+    "A": "priority-assets__purge-the-foe_A.jpg",
+    "B": "priority-assets__purge-the-foe_B.jpg",
+    "C": "priority-assets__purge-the-foe_C.jpg"
+  },
+  "disruption|disruption": {
+    "A": "disruption__disruption_A.jpg",
+    "B": "disruption__disruption_B.jpg",
+    "C": "disruption__disruption_C.jpg"
+  },
+  "disruption|reconnaissance": {
+    "A": "disruption__reconnaissance_A.jpg",
+    "B": "disruption__reconnaissance_B.jpg",
+    "C": "disruption__reconnaissance_C.jpg"
+  },
+  "disruption|priority-assets": {
+    "A": "disruption__priority-assets_A.jpg",
+    "B": "disruption__priority-assets_B.jpg",
+    "C": "disruption__priority-assets_C.jpg"
+  },
+  "reconnaissance|reconnaissance": {
+    "A": "reconnaissance__reconnaissance_A.jpg",
+    "B": "reconnaissance__reconnaissance_B.jpg",
+    "C": "reconnaissance__reconnaissance_C.jpg"
+  },
+  "priority-assets|reconnaissance": {
+    "A": "priority-assets__reconnaissance_A.jpg",
+    "B": "priority-assets__reconnaissance_B.jpg",
+    "C": "priority-assets__reconnaissance_C.jpg"
+  },
+  "priority-assets|priority-assets": {
+    "A": "priority-assets__priority-assets_A.jpg",
+    "B": "priority-assets__priority-assets_B.jpg",
+    "C": "priority-assets__priority-assets_C.jpg"
+  }
+}
