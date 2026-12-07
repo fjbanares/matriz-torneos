@@ -42,6 +42,9 @@ app.use('/api/auth', require('./routes/auth')(loginLimiter));
 app.use('/api/admin', requireAuth, requireSuperAdmin, require('./routes/admin'));
 app.use('/api/tournaments', requireAuth, require('./routes/tournaments'));
 app.use('/api/suggest', requireAuth, require('./routes/suggest'));
+const sso = require('./routes/sso');
+app.use('/api/sso', sso.router);
+app.get('/callback', sso.callback);
 app.use('/api', (req, res) => res.status(404).json({ error: 'No encontrado' }));
 
 // Manejador de errores (Express 5 captura también los errores de funciones async)

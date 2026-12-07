@@ -44,10 +44,13 @@
               <label for="login-password">Contraseña</label>
               <input id="login-password" name="password" type="password" autocomplete="current-password" required>
             </div>
-            <button class="btn primary" type="submit">Entrar</button>
+            <div class="login-actions">
+              <button class="btn primary" type="submit">Entrar</button>
+              <a class="btn sso-btn" id="sso-login" href="/api/sso/login" hidden>Entrar con El Kuartel</a>
+            </div>
+            <p class="hint sso-hint" id="sso-hint" hidden>Solo los jugadores con plan fundador pueden entrar con El Kuartel.</p>
             <p id="login-msg" class="msg" role="status"></p>
           </form>
-          <p class="forgot-link"><button type="button" class="btn" id="open-forgot">¿Has olvidado tu contraseña?</button></p>
           <p class="muted">Las cuentas las gestiona el administrador.</p>
         </div>
       </section>
@@ -164,7 +167,8 @@
           <div class="table-wrap">
             <table class="admin-table">
               <caption>Usuarios registrados</caption>
-              <thead><tr><th scope="col">Usuario</th><th scope="col">Estado</th><th scope="col">Torneos</th><th scope="col">Acciones</th></tr></thead>
+              <thead><tr><th scope="col">Usuario</th><th scope="col">Tipo</th>
+                  <th scope="col">Estado</th><th scope="col">Torneos</th><th scope="col">Acciones</th></tr></thead>
               <tbody id="users-body"></tbody>
             </table>
           </div>
@@ -211,8 +215,13 @@
           <h2>4 · Varita mágica</h2>
           <p class="guide-icon-row"><span class="wand guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20L14 10"/><path d="M15 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/><path d="M19 12l.7 1.3 1.3.7-1.3.7-.7 1.3-.7-1.3-1.3-.7 1.3-.7z"/></svg></span>
           <span>Pulsa la varita junto a un jugador para rellenar su fila con valores sugeridos.</span></p>
-          <p>Los valores salen de los datos de meta que carga el administrador a partir de Listhammer, tras el último balance (dataslate). Para cada cruce entre dos ejércitos se usan todas las partidas registradas, sin tener en cuenta las listas ni las disposiciones, y el valor se calcula a partir de la diferencia media de puntos de esas partidas.</p>
-          <p>Si un cruce no tiene datos, su casilla queda vacía. Solo puede calcularse una varita a la vez: mientras lo hace, la matriz queda bloqueada.</p>
+          <h3 class="guide-sub">Warhammer 40.000</h3>
+          <p>La varita calcula el valor a partir de la diferencia media de puntos de cada cruce. Los datos de meta los carga el administrador a partir de Listhammer, tras el último balance (dataslate). Para cada cruce entre dos ejércitos se usan todas las partidas registradas, sin tener en cuenta las listas, las disposiciones ni los mapas.</p>
+          <h3 class="guide-sub">Age of Sigmar · estimación</h3>
+          <p>En Age of Sigmar el cálculo se hace con el porcentaje de victorias de cada cruce. Es una estimación: el porcentaje de victorias no mide cuántos puntos se ganan o se pierden, así que el valor sugerido orienta la matriz, pero no sustituye tu criterio. Los datos son los mismos que en 40k: el administrador los carga a partir de Listhammer, tras el último balance (dataslate), y se usan todas las partidas registradas de cada cruce, sin tener en cuenta las listas, las disposiciones ni los mapas.</p>
+          <p>Los tramos de porcentaje son estos: menos del 35 % equivale a 1; del 35 % al 42 %, a 2; del 42 % al 47 %, a 3; del 47 % al 53 %, a 4; del 53 % al 58 %, a 5; del 58 % al 65 %, a 6; y 65 % o más, a 7. Un cruce con menos de 5 partidas no recibe valor sugerido.</p>
+          <h3 class="guide-sub">Casillas sin datos y bloqueo</h3>
+          <p>Si un cruce no tiene datos, su casilla queda vacía. Solo puede calcularse una varita a la vez: mientras lo hace, la matriz queda bloqueada hasta que termina el cálculo.</p>
         </article>
 
         <article class="guide-item">
@@ -221,6 +230,9 @@
           <span>Sin estrella: no hace falta elegir mapa en ese enfrentamiento.</span></p>
           <p class="guide-icon-row"><span class="star guide-icon" aria-pressed="true" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8 5.8 21l1.2-6.9-5-4.9 6.9-1z"/></svg></span>
           <span>Con estrella: ese jugador necesita elegir mapa en ese enfrentamiento. Pulsa la estrella de la casilla para marcarla o desmarcarla.</span></p>
+          <h3 class="guide-sub">Age of Sigmar: el rayo</h3>
+          <p class="guide-icon-row"><span class="star guide-icon" aria-pressed="true" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>
+          <span>En Age of Sigmar la marca es un rayo. Indica que ese ejército tiene que salir en la siguiente ronda, como escudo o como atacante. Pulsa el rayo de la casilla para marcarlo o desmarcarlo.</span></p>
         </article>
       </section>
 

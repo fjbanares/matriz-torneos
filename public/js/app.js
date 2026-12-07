@@ -136,7 +136,41 @@ async function enterApp() {
   showList();
 }
 
+const SSO_MESSAGES = {
+  access_denied: 'No puedes entrar con El Kuartel: tu cuenta no tiene plan fundador, o cancelaste la autorización.',
+  sin_plan: 'Solo los jugadores con plan fundador de El Kuartel pueden entrar en esta plataforma.',
+  cuenta_desactivada: 'Tu cuenta está desactivada. Pide acceso al administrador.',
+  estado_invalido: 'La sesión de acceso no es válida. Vuelve a intentarlo.',
+  sesion_caducada: 'La sesión de acceso ha caducado. Vuelve a intentarlo.',
+  token_invalido: 'No se pudo validar la respuesta de El Kuartel. Vuelve a intentarlo.',
+  token_error: 'El Kuartel no pudo completar el acceso. Vuelve a intentarlo.',
+  no_configurado: 'El acceso con El Kuartel no está disponible ahora mismo.',
+  error_interno: 'Ha ocurrido un error al entrar. Vuelve a intentarlo.',
+};
+
+// Muestra el botón de El Kuartel si está configurado y lleva a la URL que se intentaba abrir
+async function loadSsoLink() {
+  const link = $('sso-login');
+  if (!link) return;
+  const ssoErr = new URLSearchParams(location.search).get('sso_error');
+  if (ssoErr) {
+    history.replaceState(null, '', location.pathname + location.hash);
+    return showLogin(SSO_MESSAGES[ssoErr] || 'No se pudo entrar con El Kuartel.', 'error');
+  }
+  try {
+    const s = await fetch('/api/sso/status', { cache: 'no-store' }).then((r) => r.json());
+    if (!s.enabled) return;
+    const next = location.pathname + location.search + location.hash;
+    link.href = `/api/sso/login?next=${encodeURIComponent(next)}`;
+    link.hidden = false;
+    $('sso-hint').hidden = false;
+  } catch {
+    // Sin conexión con el estado de El Kuartel: el login manual sigue funcionando
+  }
+}
+
 function showLogin(message = '', type = '') {
+  loadSsoLink();
   S.user = null;
   S.T = null;
   S.tid = null;
@@ -164,11 +198,6 @@ function showSetPassword(token) {
   $('set-title').focus();
 }
 
-$('open-forgot').addEventListener('click', () => {
-  setMsg($('forgot-msg'));
-  showView('v-forgot');
-  $('forgot-title').focus();
-});
 $('forgot-back').addEventListener('click', () => showLogin());
 $('set-to-forgot').addEventListener('click', () => {
   setToken = null;
@@ -527,6 +556,8 @@ const matrixIndex = (id) => S.T.matrices.findIndex((m) => same(m.id, id));
 const factionsOf = () => [...(S.meta.games.find((g) => g.key === S.T.game)?.factions ?? [])]
   .sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
 const dispOf = (key) => S.meta.dispositions.find((d) => d.key === key);
+// El juego de la ronda usa disposiciones (Warhammer 40.000) o no (Age of Sigmar)
+const hasDisp = () => ((S.meta && S.meta.games.find((g) => g.key === (S.T && S.T.game))) || {}).dispositions !== false;
 const dispClass = (key) => (dispOf(key) ? `disp-${dispOf(key).color}` : '');
 const scoreClass = (v) => (v ? `sc-${v}` : '');
 // Estrella de "elige mapa": activa = rellena; inactiva = solo contorno
@@ -534,6 +565,9 @@ const STAR_PATH = 'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8 5.8 21l1.2-6.9-5-4.
 const WAND_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20L14 10"/><path d="M15 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/><path d="M19 12l.7 1.3 1.3.7-1.3.7-.7 1.3-.7-1.3-1.3-.7 1.3-.7z"/></svg>';
 const REPORT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 3h6v3H9z"/><path d="M8 11h8M8 15h8M8 19h5"/></svg>';
 const MAP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>';
+// Age of Sigmar: el rayo marca al ejército que debe salir en la siguiente ronda (escudo o atacante)
+const boltIcon = (on) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
+const markIcon = (on) => (S.T && S.T.game === 'sigmar' ? boltIcon(on) : starIcon(on));
 const starIcon = (on) => (on
   ? `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${STAR_PATH}"/></svg>`
   : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="${STAR_PATH}"/></svg>`);
@@ -588,7 +622,7 @@ function renderFlipPanel(m) {
   const n = S.T.playersPerTeam;
   const idx = range(0, n - 1);
   const dispLabel = (k) => (S.meta.dispositions.find((d) => d.key === k) || { label: '' }).label;
-  const star = (on) => `<span class="star ro" aria-pressed="${on}" aria-label="${on ? 'Elige mapa' : 'Sin mapa'}">${starIcon(on)}</span>`;
+  const star = (on) => `<span class="star ro" aria-pressed="${on}" aria-label="${on ? 'Elige mapa' : 'Sin mapa'}">${markIcon(on)}</span>`;
 
   const colgroup = `<colgroup><col class="col-name"><col class="col-fac"><col class="col-disp">${
     idx.map((i) => (m.hiddenRows[i] ? '<col class="col-hidden">' : '<col class="col-rival">')).join('')
@@ -604,7 +638,7 @@ function renderFlipPanel(m) {
         <span class="name-in ro" title="${esc(own.name || '')}">${esc(own.name || `Jugador ${i + 1}`)}</span></div></th>`;
     }
     if (k === 2) return `<th scope="col"><span class="fac-sel ro" title="${esc(own.faction || '')}">${esc(own.faction || 'Sin ejército')}</span></th>`;
-    return `<th scope="col"><span class="disp-sel ro ${dispClass(own.disposition)}">${esc(dispLabel(own.disposition) || 'Sin disposición')}</span></th>`;
+    return `<th scope="col" class="c-disp"><span class="disp-sel ro ${dispClass(own.disposition)}">${esc(dispLabel(own.disposition) || 'Sin disposición')}</span></th>`;
   }).join('');
 
   const visibleOwn = idx.filter((i) => !m.hiddenRows[i]);
@@ -633,7 +667,7 @@ function renderFlipPanel(m) {
       <th scope="row" class="sticky"><div class="cf">${eyeBtn('toggle-col', j, false, `rival ${j + 1}`)}
         <span class="name-in ro" title="${esc(rv.name || '')}">${esc(rv.name || `Rival ${j + 1}`)}</span></div></th>
       <td><div class="cf">${listBtn}<span class="fac-sel ro" title="${esc(rv.faction || '')}">${esc(rv.faction || 'Sin ejército')}</span></div></td>
-      <td><span class="disp-sel ro ${dispClass(rv.disposition)}">${esc(dispLabel(rv.disposition) || 'Sin disposición')}</span></td>
+      <td class="c-disp"><span class="disp-sel ro ${dispClass(rv.disposition)}">${esc(dispLabel(rv.disposition) || 'Sin disposición')}</span></td>
       ${cells}
       <td class="avg c-avg">${rowAvg}</td>
     </tr>`;
@@ -655,10 +689,10 @@ function renderFlipPanel(m) {
       </div>
     </div>
     <div class="table-wrap">
-      <table class="matrix flip">
+      <table class="matrix flip${hasDisp() ? '' : ' no-disp'}">
         ${colgroup}
         <thead>
-          <tr><th rowspan="3" class="sticky">Rival</th><th rowspan="3">Ejército</th><th rowspan="3">Disposición</th>${ownHeadRow(1)}<th rowspan="3" class="avg">Prom.</th></tr>
+          <tr><th rowspan="3" class="sticky">Rival</th><th rowspan="3">Ejército</th><th rowspan="3" class="c-disp">Disposición</th>${ownHeadRow(1)}<th rowspan="3" class="avg">Prom.</th></tr>
           <tr>${ownHeadRow(2)}</tr>
           <tr>${ownHeadRow(3)}</tr>
         </thead>
@@ -712,7 +746,7 @@ function renderPanel() {
   const r2 = cols.map((j) => m.hiddenCols[j] ? '<th class="c-hidden"></th>' :
     `<th scope="col"><div class="cf">${listControl(j)}<select class="fac-sel" data-action="rival-faction" data-j="${j}" aria-label="Ejército del rival ${j + 1}">${facOpts(m.rivals[j].faction)}</select></div></th>`).join('');
   const r3 = cols.map((j) => m.hiddenCols[j] ? '<th class="c-hidden"></th>' :
-    `<th scope="col"><select class="disp-sel ${dispClass(m.rivals[j].disposition)}" data-action="rival-disp" data-j="${j}" aria-label="Disposición del rival ${j + 1}">${dispOpts(m.rivals[j].disposition)}</select></th>`).join('');
+    `<th scope="col" class="c-disp"><select class="disp-sel ${dispClass(m.rivals[j].disposition)}" data-action="rival-disp" data-j="${j}" aria-label="Disposición del rival ${j + 1}">${dispOpts(m.rivals[j].disposition)}</select></th>`).join('');
 
   const body = cols.map((i) => {
     const own = T.own[i];
@@ -742,7 +776,7 @@ function renderPanel() {
         <select class="cell-sel ${scoreClass(v)}" data-action="cell" data-i="${i}" data-j="${j}"
           aria-label="Valoración de ${who} contra ${rivalName}">${scoreOpts(v)}</select>
         <button type="button" class="star" data-action="map" data-i="${i}" data-j="${j}"
-          aria-pressed="${onMap}" aria-label="Elige mapa: ${who} contra ${rivalName}">${starIcon(onMap)}</button>
+          aria-pressed="${onMap}" aria-label="Elige mapa: ${who} contra ${rivalName}">${markIcon(onMap)}</button>
         <button type="button" class="map-btn" data-action="map-view" data-i="${i}" data-j="${j}"
           aria-label="Ver los mapas de ${who} contra ${rivalName}" title="Ver los mapas">${MAP_SVG}</button>
       </div></td>`;
@@ -755,7 +789,7 @@ function renderPanel() {
           aria-label="Sugerir valores para ${esc(own.name || 'hueco ' + (i + 1))} según los datos cargados"
           title="Sugerir valores según los datos cargados">${busy ? '<span class="spinner" aria-hidden="true"></span>' : WAND_SVG}</button>
         ${nameCell}</div></th>
-      <td>${facCell}</td><td>${dispCell}</td>${cells}
+      <td>${facCell}</td><td class="c-disp">${dispCell}</td>${cells}
       <td class="avg c-avg" data-avg-row="${i}">${rowAvg(m, i)}</td>
     </tr>`;
   }).join('');
@@ -781,14 +815,14 @@ function renderPanel() {
       </div>
     </div>
     <div class="table-wrap">
-      <table class="matrix">
+      <table class="matrix${hasDisp() ? '' : ' no-disp'}">
         <caption class="sr-only">Matriz ${idx + 1}: valoración de tus jugadores frente a los rivales</caption>
         ${colgroup}
         <thead>
           <tr class="r1">
             <th scope="col" rowspan="3" class="sticky">Jugador</th>
             <th scope="col" rowspan="3">Ejército</th>
-            <th scope="col" rowspan="3">Disposición</th>
+            <th scope="col" rowspan="3" class="c-disp">Disposición</th>
             ${r1}
             <th scope="col" rowspan="3" class="c-avg">Prom.</th>
           </tr>
@@ -1071,7 +1105,7 @@ async function suggestRow(i) {
   try {
     const res = await api('/suggest/matchups', {
       method: 'POST',
-      body: { faction: player.faction, rivals },
+      body: { faction: player.faction, rivals, game: S.T.game },
     });
     let filled = 0;
     const skipped = [];
@@ -1339,7 +1373,7 @@ document.addEventListener('click', async (e) => {
     flags[i][j] = !flags[i][j];
     const on = flags[i][j];
     btn.setAttribute('aria-pressed', String(on));
-    btn.innerHTML = starIcon(on);
+    btn.innerHTML = markIcon(on);
     btn.closest('td').classList.toggle('cell-map', on);
     touch();
     return setStatus(on ? 'Marcado: elige mapa.' : 'Marca de mapa quitada.');
@@ -1416,6 +1450,7 @@ function renderMetaAdmin() {
             <input type="file" accept=".xls,.xlsx" data-meta-file="${g.key}" aria-label="Elegir Excel de ${esc(g.label)}">
             <button type="button" class="btn small" data-action="meta-export" data-game="${g.key}">Descargar datos actuales</button>
             <button type="button" class="btn small" data-action="meta-validate" data-game="${g.key}">Validar</button>
+            <button type="button" class="btn small" data-action="meta-current" data-game="${g.key}">Ver datos actuales</button>
             <button type="button" class="btn small primary" data-action="meta-save" data-game="${g.key}">Guardar datos</button>
           </div>
           <p class="hint" id="meta-file-${g.key}" aria-live="polite">Ningún archivo elegido.</p>
@@ -1440,7 +1475,7 @@ function renderMetaReport(game, report) {
       <tbody>${report.rows.map((r) => `<tr class="st-${r.status}"><td>${r.line}</td><td>${esc(r.faction)}</td><td>${esc(r.rival)}</td><td>${label[r.status]}</td><td>${esc(r.message)}</td></tr>`).join('')}</tbody></table></div>`;
   }
   if (report.grid) {
-    html += `<div class="table-wrap meta-scroll"><table class="meta-table meta-grid"><caption>Vista previa: diferencia media (facción en filas, rival en columnas)</caption>
+    html += `<div class="table-wrap meta-scroll"><table class="meta-table meta-grid"><caption>Vista previa: ${(S.meta.games.find((x) => x.key === report.game) || {}).suggestBy === 'winrate' ? 'tasa de victoria' : 'diferencia media'} (facción en filas, rival en columnas)</caption>
       <thead><tr><th scope="col">Facción</th>${report.grid.factions.map((f) => `<th scope="col">${esc(f)}</th>`).join('')}</tr></thead>
       <tbody>${report.grid.factions.map((f, i) => `<tr><th scope="row">${esc(f)}</th>${report.grid.cells[i].map((c) => `<td class="st-${c.status}">${esc(String(c.value))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
@@ -1473,6 +1508,12 @@ async function metaAction(game, action) {
     return setMsg($(`meta-msg-${game}`), 'Datos descargados en Excel.', 'ok');
   }
 
+  if (action === 'current') {
+    const report = await api(`/admin/meta/${game}/current`);
+    renderMetaReport(game, report);
+    return setMsg($(`meta-msg-${game}`), 'Datos guardados actualmente en la aplicación.', 'ok');
+  }
+
   const chosen = metaFiles[game];
   if (!chosen) throw new Error('Elige primero un archivo Excel.');
   if (action === 'validate') {
@@ -1497,7 +1538,7 @@ document.addEventListener('click', async (e) => {
   if (!btn) return;
   const game = btn.dataset.game;
   const action = btn.dataset.action.replace('meta-', '');
-  const labels = { save: 'Guardando…', export: 'Preparando…', validate: 'Validando…' };
+  const labels = { save: 'Guardando…', export: 'Preparando…', validate: 'Validando…', current: 'Cargando…' };
   try {
     await withBusy(btn, labels[action], () => metaAction(game, action));
   } catch (err) {
@@ -1541,9 +1582,11 @@ function renderUsers(users) {
          <button type="button" class="btn small" data-action="adm-reset" data-id="${u.id}">Enviar enlace de contraseña<span class="sr-only"> ${esc(u.username)}</span></button>
          <button type="button" class="btn danger small" data-action="adm-del" data-id="${u.id}">Eliminar<span class="sr-only"> ${esc(u.username)}</span></button>`;
     const estado = !u.active ? 'Desactivado' : u.invite_pending ? 'Invitación pendiente' : 'Activo';
+    const tipo = u.role === 'superadmin' ? 'Administrador' : u.source === 'sso' ? 'SSO (El Kuartel)' : 'Manual';
     const detalle = [u.display_name, u.email, u.team_name].filter(Boolean).map(esc).join(' · ');
     return `<tr>
       <td data-label="Usuario">${esc(u.username)}${u.role === 'superadmin' ? '<span class="badge">Superadmin</span>' : ''}${detalle ? `<br><small class="muted">${detalle}</small>` : ''}</td>
+      <td data-label="Tipo">${tipo}</td>
       <td data-label="Estado">${estado}</td>
       <td data-label="Torneos">${u.tournament_count}</td>
       <td data-label="Acciones">${actions}</td>

@@ -2,7 +2,7 @@ const express = require('express');
 const { pool } = require('../db');
 const { GAMES } = require('../config');
 const { norm } = require('../bcp/normalize');
-const { scoreFromAvgDiff } = require('../meta/scale');
+const { scoreFromAvgDiff, scoreFromWinRate, WIN_RATE_MIN_GAMES } = require('../meta/scale');
 
 // Montado en /api/suggest con requireAuth. Lee los datos que carga el administrador.
 const router = express.Router();
@@ -24,9 +24,18 @@ router.post('/matchups', async (req, res) => {
     [game, faction]
   );
   const results = {};
+  const byWinRate = GAMES[game]?.suggestBy === 'winrate';
   for (const rival of rivals) {
     const row = rows.find((r) => norm(r.rival) === norm(rival));
-    if (!row) {
+    if (byWinRate) {
+      const wr = row && row.win_rate !== null ? Number(row.win_rate) : null;
+      const games = row ? Number(row.games) : 0;
+      if (wr === null || games < WIN_RATE_MIN_GAMES) {
+        results[rival] = { score: null, winRate: wr, games, reason: '-' };
+      } else {
+        results[rival] = { score: scoreFromWinRate(wr), winRate: wr, games, reason: null };
+      }
+    } else if (!row) {
       results[rival] = { score: null, reason: '-' };
     } else if (row.avg_diff === null) {
       results[rival] = { score: null, winRate: row.win_rate, games: row.games, reason: '-' };

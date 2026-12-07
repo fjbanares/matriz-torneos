@@ -10,4 +10,20 @@ function scoreFromAvgDiff(d) {
   if (d <= 40) return 6;
   return 7;
 }
-module.exports = { scoreFromAvgDiff };
+// Tasa de victoria (fracción 0-1) -> valor de la escala 1-7 (Age of Sigmar)
+// Tramos: 1 < 35 % · 2 35–42 % · 3 42–47 % · 4 47–53 % · 5 53–58 % · 6 58–65 % · 7 ≥ 65 %
+const WIN_RATE_MIN_GAMES = 5; // por debajo de este número de partidas no se sugiere valor
+
+function scoreFromWinRate(wr) {
+  if (wr === null || wr === undefined || Number.isNaN(Number(wr))) return null;
+  const p = Math.round(Number(wr) * 1000) / 10; // décimas de %, evita errores de coma flotante en los límites
+  if (p < 35) return 1;
+  if (p < 42) return 2;
+  if (p < 47) return 3;
+  if (p < 53) return 4;
+  if (p < 58) return 5;
+  if (p < 65) return 6;
+  return 7;
+}
+
+module.exports = { scoreFromAvgDiff, scoreFromWinRate, WIN_RATE_MIN_GAMES };

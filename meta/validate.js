@@ -68,7 +68,7 @@ function validateMetaRows(rawRows, game) {
         row.games = c.value;
         const missing = [];
         if (a.missing) missing.push('win_rate');
-        if (b.missing) missing.push('avg_diff');
+        if (b.missing && g.suggestBy !== 'winrate') missing.push('avg_diff'); // Age of Sigmar se valora por tasa de victoria
         if (c.missing) missing.push('games');
         if (missing.length) { row.status = 'missing'; row.message = `Sin dato: ${missing.join(', ')}`; }
       }
@@ -85,6 +85,10 @@ function validateMetaRows(rawRows, game) {
     if (f === r) return { value: '—', status: 'na' };
     const row = lookup.get(`${f}|${r}`);
     if (!row) { absent++; return { value: '-', status: 'missing' }; }
+    if (g.suggestBy === 'winrate') {
+      if (row.win_rate === null) return { value: '-', status: 'missing' };
+      return { value: `${(row.win_rate * 100).toFixed(1)} %`, status: 'ok' };
+    }
     if (row.avg_diff === null) return { value: '-', status: 'missing' };
     return { value: row.avg_diff, status: 'ok' };
   }));

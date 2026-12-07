@@ -4,6 +4,7 @@
 const GAMES = {
   '40k': {
     label: 'Warhammer 40.000',
+    dispositions: true,
     available: true,
     factions: [
       'Adepta Sororitas',
@@ -38,8 +39,17 @@ const GAMES = {
   },
   sigmar: {
     label: 'Age of Sigmar',
-    available: false, // pendiente: se activará cuando se añadan sus facciones
-    factions: [],
+    available: true,
+    dispositions: false, // Age of Sigmar no usa disposiciones
+    suggestBy: 'winrate', // la varita usa la tasa de victoria (tramos propios)
+    factions: [
+      'Stormcast Eternals', 'Cities of Sigmar', 'Lumineth Realm-lords', 'Sylvaneth', 'Daughters of Khaine',
+      'Idoneth Deepkin', 'Khazalite Holds', 'Kharadron Overlords', 'Seraphon',
+      'Skaven', 'Slaves to Darkness', 'Blades of Khorne', 'Maggotkin of Nurgle', 'Hedonites of Slaanesh',
+      'Disciples of Tzeentch', 'Helsmiths of Hashut',
+      'Soulblight Gravelords', 'Ossiarch Bonereapers', 'Nighthaunt', 'Flesh-eater Courts',
+      'Ironjawz', 'Kruleboyz', 'Gloomspite Gitz', 'Ogor Mawtribes', 'Sons of Behemat',
+    ],
   },
 };
 

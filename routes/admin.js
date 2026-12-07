@@ -14,7 +14,7 @@ const router = express.Router();
 
 router.get('/users', async (req, res) => {
   const { rows } = await pool.query(`
-    SELECT u.id, u.username, u.email, u.display_name, u.team_name, u.role, u.created_at, u.active,
+    SELECT u.id, u.username, u.email, u.display_name, u.team_name, u.role, u.source, u.created_at, u.active,
            COUNT(t.id)::int AS tournament_count,
            EXISTS (
              SELECT 1 FROM user_tokens k
@@ -219,6 +219,21 @@ router.post('/meta/:game/validate', (req, res) => {
   } catch (err) {
     res.status(err.status || 500).json({ error: err.message });
   }
+});
+
+// Muestra los datos guardados ahora mismo con el mismo informe que la validación de un Excel
+router.get('/meta/:game/current', async (req, res) => {
+  const game = req.params.game;
+  if (!GAMES[game]) return res.status(404).json({ error: 'Juego no válido' });
+  const { rows } = await pool.query(
+    'SELECT faction, rival, win_rate, avg_diff, games FROM meta_matchups WHERE game = $1 ORDER BY faction, rival',
+    [game]
+  );
+  const data = [
+    ['faction', 'rival', 'win_rate', 'avg_diff', 'games'],
+    ...rows.map((r) => [r.faction, r.rival, r.win_rate === null ? '-' : Number(r.win_rate), r.avg_diff === null ? '-' : Number(r.avg_diff), r.games]),
+  ];
+  res.json(validateMetaRows(data, game));
 });
 
 // Valida y guarda (reemplaza los datos del juego). Solo si no hay errores.

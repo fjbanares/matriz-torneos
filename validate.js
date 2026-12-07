@@ -30,11 +30,11 @@ function isHttpUrl(value) {
 
 // Un hueco de jugador (propio o rival). Nombre, ejército y disposición pueden estar vacíos
 // mientras el usuario rellena la matriz, pero si tienen valor deben ser válidos.
-function validateSlot(p, factions) {
+function validateSlot(p, factions, withDisp = true) {
   if (!p || typeof p !== 'object') return { error: 'Datos de jugador no válidos' };
   const name = str(p.name);
   const faction = str(p.faction);
-  const disposition = str(p.disposition);
+  const disposition = withDisp ? str(p.disposition) : '';
   if (name.length > 60) return { error: 'Los nombres pueden tener hasta 60 caracteres' };
   if (faction && !factions.has(faction)) return { error: 'Ejército no válido' };
   if (disposition && !DISP_KEYS.has(disposition)) return { error: 'Disposición no válida' };
@@ -85,7 +85,7 @@ function validateState(body, game) {
   }
   const own = [];
   for (const p of body.own) {
-    const r = validateSlot(p, factions);
+    const r = validateSlot(p, factions, g.dispositions !== false);
     if (r.error) return r;
     own.push(r.value);
   }
@@ -104,7 +104,7 @@ function validateState(body, game) {
     }
     const rivals = [];
     for (const r of m.rivals) {
-      const x = validateSlot(r, factions);
+      const x = validateSlot(r, factions, g.dispositions !== false);
       if (x.error) return x;
       // Lista del rival: texto pegado a mano (opcional) y enlace a BCP (opcional)
       const listText = typeof r.listText === 'string' ? r.listText : '';

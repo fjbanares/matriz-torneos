@@ -527,3 +527,22 @@ select {
 .share-add { display: flex; align-items: flex-end; gap: .6rem; flex-wrap: wrap; margin-top: .6rem; }
 .share-add .field { flex: 1 1 14rem; margin: 0; }
 .share-add .btn[disabled] { opacity: .45; box-shadow: none; }
+
+/* ===== Juegos sin disposiciones (Age of Sigmar) ===== */
+/* La columna de disposición se conserva con ancho cero: así las filas y los rowspan siguen alineados */
+table.matrix.no-disp col.col-disp { width: 0; min-width: 0; max-width: 0; }
+table.matrix.no-disp .c-disp { width: 0 !important; min-width: 0; max-width: 0; padding: 0 !important; border: 0 !important; overflow: hidden; visibility: hidden; }
+table.matrix.no-disp .map-btn { display: none; }
+
+/* Subtítulos de la guía */
+.guide-item h3.guide-sub { font-family: var(--body); font-size: .8rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--red-dark, #7d1a1f); margin: 1.1rem 0 .3rem; }
+
+/* Sin disposiciones (Age of Sigmar): no queda una fila vacía en la cabecera */
+table.matrix.no-disp thead tr:nth-child(3) { display: none; }
+
+/* Pantalla de login: tarjeta centrada, Entrar y El Kuartel en la misma línea y altura */
+#v-login { display: flex; justify-content: center; align-items: flex-start; }
+#v-login .panel.narrow { width: min(440px, 100%); max-width: 440px; margin: 0 auto; }
+.login-actions { display: flex; gap: .6rem; align-items: stretch; margin: .2rem 0 .4rem; }
+.login-actions .btn { flex: 1 1 0; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; text-align: center; white-space: nowrap; }
+.sso-hint { margin: 0 0 .6rem; }

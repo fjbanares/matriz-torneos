@@ -9,6 +9,7 @@ const { fetchEvent, BcpError } = require('../bcp/fetch');
 const { sanitizeBcpEvent } = require('../validate');
 const { buildExplainPrompt } = require('../ai/prompt');
 const { computePlan, visibleState } = require('../ai/engine');
+const { computeSigmarPlan } = require('../ai/engine-sigmar');
 const { callOpenRouter, parseJsonAnswer } = require('../ai/openrouter');
 const { buildFromImport, summarize } = require('../bcp/normalize');
 
@@ -47,7 +48,7 @@ async function accessTo(id, user) {
 
 router.get('/meta', (req, res) => {
   res.json({
-    games: Object.entries(GAMES).map(([key, g]) => ({ key, label: g.label, available: g.available, factions: g.factions })),
+    games: Object.entries(GAMES).map(([key, g]) => ({ key, label: g.label, available: g.available, factions: g.factions, dispositions: g.dispositions !== false, suggestBy: g.suggestBy ?? null })),
     dispositions: DISPOSITIONS,
     minPlayers: MIN_PLAYERS,
     maxPlayers: MAX_PLAYERS,
@@ -355,6 +356,7 @@ router.post('/:id/predict', async (req, res) => {
   const access = await accessTo(id, req.user);
   if (!access) return res.status(404).json({ error: 'Torneo no encontrado' });
 
+  if (!['40k', 'sigmar'].includes(access.t.game)) return res.status(400).json({ error: 'La predicción todavía no está disponible para este juego.' });
   const position = Number(req.body?.position);
   const v = validateState(req.body?.state ?? {}, access.t.game);
   if (v.error) return res.status(400).json({ error: v.error });
@@ -365,7 +367,7 @@ router.post('/:id/predict', async (req, res) => {
   // 1) Cálculo exacto solo con jugadores y rivales visibles (no depende de la IA)
   const vis = visibleState(v.value, position);
   if (vis.error) return res.status(400).json({ error: vis.error });
-  const plan = computePlan(vis.state, 0);
+  const plan = access.t.game === 'sigmar' ? computeSigmarPlan(vis.state, 0) : computePlan(vis.state, 0);
   if (plan.error) return res.status(400).json({ error: plan.error });
 
   // 2) La IA solo explica el resultado. Si no está configurada o falla, se guarda el cálculo igualmente
