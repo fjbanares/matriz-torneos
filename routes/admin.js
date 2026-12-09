@@ -73,7 +73,7 @@ async function sendInvitation(user) {
   try {
     const { token, expiresAt } = await issueToken(user.id, 'invite');
     const mail = inviteEmail({ name: user.display_name || user.username, username: user.username, token });
-    await sendMail({ to: user.email, subject: mail.subject, text: mail.text });
+    await sendMail({ to: user.email, subject: mail.subject, text: mail.text, html: mail.html });
     return { sent: true, expiresAt };
   } catch (err) {
     console.error('[correo] invitación:', err.message);
@@ -150,7 +150,7 @@ router.post('/users/:id/reset-password', async (req, res) => {
   try {
     const { token } = await issueToken(id, 'reset');
     const mail = resetEmail({ name: rows[0].display_name || rows[0].username, username: rows[0].username, token });
-    await sendMail({ to: rows[0].email, subject: mail.subject, text: mail.text });
+    await sendMail({ to: rows[0].email, subject: mail.subject, text: mail.text, html: mail.html });
     res.json({ sent: true });
   } catch (err) {
     console.error('[correo] restablecer contraseña (admin):', err.message);

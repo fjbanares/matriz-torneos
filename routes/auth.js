@@ -107,7 +107,7 @@ module.exports = function authRouter(loginLimiter) {
       try {
         const { token } = await issueToken(rows[0].id, 'reset');
         const mail = resetEmail({ name: rows[0].display_name || rows[0].username, username: rows[0].username, token });
-        await sendMail({ to: email, subject: mail.subject, text: mail.text });
+        await sendMail({ to: email, subject: mail.subject, text: mail.text, html: mail.html });
       } catch (err) {
         console.error('[correo] restablecer contraseña:', err.message);
       }
