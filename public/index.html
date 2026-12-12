@@ -3,8 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>El Cobrador del Waaagh · Torneos</title>
-  <link rel="icon" href="/img/logo.png">
+  <title>La Matriz · Torneos</title>
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/img/favicon-180.png?v=2">
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
@@ -12,7 +14,10 @@
 
   <div class="app">
     <header class="site" id="site" hidden>
-      <img src="/img/logo.png" alt="El Cobrador del Waaagh" class="logo">
+      <a class="brand" href="/" aria-label="La Matriz, ir al inicio">
+        <img src="/img/logo.png?v=2" alt="" class="logo">
+        <span class="wordmark" aria-hidden="true"><span class="wm-la">LA</span><span class="wm-matriz">MATRIZ</span></span>
+      </a>
       <nav class="site-nav" aria-label="Principal">
         <button type="button" class="btn nav-btn" data-go="list">Torneos</button>
         <button type="button" class="btn nav-btn" data-go="admin" id="nav-admin" hidden>Administración</button>
@@ -33,7 +38,8 @@
       <!-- LOGIN -->
       <section class="view view-center" id="v-login" aria-labelledby="login-title">
         <div class="panel narrow">
-          <img src="/img/logo.png" alt="" class="logo-big">
+          <img src="/img/logo.png?v=2" alt="" class="logo-big">
+          <div class="wordmark wordmark-big" aria-hidden="true"><span class="wm-la">LA</span><span class="wm-matriz">MATRIZ</span></div>
           <h1 id="login-title" tabindex="-1">Iniciar sesión</h1>
           <form id="login-form">
             <div class="field">
@@ -58,7 +64,8 @@
       <!-- ¿HAS OLVIDADO TU CONTRASEÑA? (envía un enlace por email) -->
       <section class="view view-center" id="v-forgot" aria-labelledby="forgot-title" hidden>
         <div class="panel narrow">
-          <img src="/img/logo.png" alt="" class="logo-big">
+          <img src="/img/logo.png?v=2" alt="" class="logo-big">
+          <div class="wordmark wordmark-big" aria-hidden="true"><span class="wm-la">LA</span><span class="wm-matriz">MATRIZ</span></div>
           <h1 id="forgot-title" tabindex="-1">Restablecer contraseña</h1>
           <p class="muted">Escribe el email de tu cuenta. Si está registrado, te enviaremos un enlace para elegir una contraseña nueva.</p>
           <form id="forgot-form">
@@ -76,7 +83,8 @@
       <!-- ELEGIR CONTRASEÑA (desde el enlace del email) -->
       <section class="view view-center" id="v-set-password" aria-labelledby="set-title" hidden>
         <div class="panel narrow">
-          <img src="/img/logo.png" alt="" class="logo-big">
+          <img src="/img/logo.png?v=2" alt="" class="logo-big">
+          <div class="wordmark wordmark-big" aria-hidden="true"><span class="wm-la">LA</span><span class="wm-matriz">MATRIZ</span></div>
           <h1 id="set-title" tabindex="-1">Elige tu contraseña</h1>
           <p class="muted">Mínimo 8 caracteres. Este enlace solo se puede usar una vez.</p>
           <form id="set-form">

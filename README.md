@@ -1,4 +1,4 @@
-# El Cobrador del Waaagh · Torneos
+# La Matriz · Torneos
 
 Aplicación para preparar torneos: cada usuario crea sus torneos y, dentro de cada uno, sus matrices de equipo contra los rivales (jugadores propios frente a columnas rivales, con ejército, disposición y valoración 1-7).
 

@@ -22,7 +22,7 @@ async function callOpenRouter(prompt) {
   try {
     upstream = await fetch(OPENROUTER_URL, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'X-Title': 'El Cobrador del Waaagh' },
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'X-Title': 'La Matriz' },
       body: JSON.stringify({
         model,
         messages: [{ role: 'user', content: prompt }],

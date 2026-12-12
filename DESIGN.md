@@ -1,4 +1,4 @@
-# Sistema de diseño · El Cobrador del Waaagh
+# Sistema de diseño · La Matriz
 
 **Decisión:** sistema **1 · Cartel de club** (aprobado).
 Este documento es la referencia para todas las páginas del proyecto. Antes de añadir una pantalla o un componente, comprueba que encaja aquí; si no encaja, actualiza este archivo primero.

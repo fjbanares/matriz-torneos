@@ -546,3 +546,17 @@ table.matrix.no-disp thead tr:nth-child(3) { display: none; }
 .login-actions { display: flex; gap: .6rem; align-items: stretch; margin: .2rem 0 .4rem; }
 .login-actions .btn { flex: 1 1 0; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; text-align: center; white-space: nowrap; }
 .sso-hint { margin: 0 0 .6rem; }
+
+/* Nombre de la aplicación junto al icono */
+.brand { display: flex; align-items: center; gap: .6rem; text-decoration: none; color: inherit; }
+.brand-name { font-family: var(--display); font-size: 1.15rem; letter-spacing: .02em; color: var(--ink); white-space: nowrap; }
+.brand-name-big { text-align: center; font-size: 1.4rem; margin: 0 0 .6rem; }
+
+/* Wordmark "La Matriz" (propuesta B): LA pequeño en rojo y MATRIZ en bloque */
+.wordmark { display: inline-flex; flex-direction: column; line-height: 1; }
+.wm-la { color: var(--red, #c42a32); font-family: var(--display); font-size: .6rem; letter-spacing: .5em; margin-left: .5em; }
+.wm-matriz { color: var(--ink); font-family: var(--display); font-size: 1.25rem; letter-spacing: .02em; margin-top: .15rem; }
+.wordmark-big { display: flex; align-items: center; text-align: center; margin: 0 auto .8rem; }
+.wordmark-big .wm-la { font-size: .9rem; margin-left: 0; margin-right: -.5em; }
+.wordmark-big .wm-matriz { font-size: 2.3rem; }
+.brand .wordmark { margin-left: .1rem; }

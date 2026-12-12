@@ -10,7 +10,7 @@ async function sendMail({ to, subject, text, html }) {
     method: 'POST',
     headers: { 'api-key': apiKey, 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({
-      sender: { email: from, name: 'El Cobrador del Waaagh' },
+      sender: { email: from, name: 'La Matriz' },
       to: [{ email: to }],
       subject,
       textContent: text,
