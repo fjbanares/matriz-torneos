@@ -560,3 +560,7 @@ table.matrix.no-disp thead tr:nth-child(3) { display: none; }
 .wordmark-big .wm-la { font-size: .9rem; margin-left: 0; margin-right: -.5em; }
 .wordmark-big .wm-matriz { font-size: 2.3rem; }
 .brand .wordmark { margin-left: .1rem; }
+
+/* Aviso del diálogo de compartir cuando falla la consulta a El Kuartel */
+.share-remote-msg { margin: 0 0 .6rem; padding: .5rem .7rem; border: 1px solid var(--danger); border-radius: var(--radius-sm); color: var(--danger); background: var(--red-soft); }
+.share-remote-msg[hidden] { display: none; }

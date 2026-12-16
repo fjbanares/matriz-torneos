@@ -1008,6 +1008,12 @@ function renderShare(d) {
     ? d.candidates.map((c) => `<option value="${esc(c.key)}">${esc(c.displayName)} (${esc(c.username)})${c.source === 'kuartel' ? ' · El Kuartel' : ''}</option>`).join('')
     : '<option value="">No hay más usuarios disponibles</option>';
   $('share-candidate').disabled = !hasCandidates;
+  // Si no se han podido cargar los jugadores de El Kuartel, se explica el motivo
+  const remoteMsg = $('share-remote-msg');
+  if (remoteMsg) {
+    remoteMsg.textContent = d.remoteError ? `No se han podido cargar los jugadores de El Kuartel: ${d.remoteError}.` : '';
+    remoteMsg.hidden = !d.remoteError;
+  }
   $('share-form').querySelector('button').disabled = !hasCandidates;
 }
 

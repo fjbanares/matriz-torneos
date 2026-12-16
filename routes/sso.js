@@ -6,7 +6,7 @@ const { pool } = require('../db');
 const { issueSession } = require('../auth');
 const {
   ssoConfig, ssoEnabled, randomToken, pkcePair, safeNext, verifyJwt, usernameBase,
-} = require('../sso/oidc');
+} = require('./sso-oidc');
 
 const router = express.Router();
 const TX_COOKIE = 'sso_tx';

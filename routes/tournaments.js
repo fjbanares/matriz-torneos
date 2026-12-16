@@ -12,7 +12,7 @@ const { computePlan, visibleState } = require('../ai/engine');
 const { computeSigmarPlan } = require('../ai/engine-sigmar');
 const { shareEmail } = require('../mail/templates');
 const { sendMail } = require('../mail/brevo');
-const { fetchPlayers } = require('../kuartel/api');
+const { fetchPlayers } = require('./kuartel-api');
 const { createSsoUser } = require('./sso');
 const { callOpenRouter, parseJsonAnswer } = require('../ai/openrouter');
 const { buildFromImport, summarize } = require('../bcp/normalize');
@@ -318,6 +318,7 @@ async function shareState(id) {
       .filter((p) => !known.has(p.sub))
       .map((p) => ({ key: `s:${p.sub}`, id: null, username: p.nickname, displayName: p.nickname, source: 'kuartel' }));
   } catch (err) {
+    console.error('[El Kuartel] jugadores:', err.message);
     remoteError = err.message;
   }
   return {
