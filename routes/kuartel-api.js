@@ -23,19 +23,29 @@ function normalizePlayers(list) {
 
 // Devuelve los jugadores o lanza error si no hay clave o la API falla
 async function fetchPlayers() {
-  const key = process.env.EL_KUARTEL_API_KEY;
+  // Se limpia la clave por si se pegó con espacios, saltos de línea o comillas en el panel de Vercel
+  const key = (process.env.EL_KUARTEL_API_KEY || '').trim().replace(/^["']|["']$/g, '');
   if (!key) throw new Error('Falta EL_KUARTEL_API_KEY en el servidor');
   const url = process.env.EL_KUARTEL_PLAYERS_URL || DEFAULT_URL;
   const r = await fetch(url, {
-    headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
+    headers: {
+      Authorization: `Bearer ${key}`,
+      Accept: 'application/json',
+      'User-Agent': 'LaMatriz/1.0 (+https://elkuartel.com)',
+    },
     signal: AbortSignal.timeout(10000),
   });
   const messages = {
     401: 'La clave de la API de El Kuartel no es válida o está revocada',
+    403: 'La clave existe pero no tiene permiso para listar los miembros del club. Pide a El Kuartel que revisen los permisos de la clave',
     429: 'Demasiadas consultas a El Kuartel (máximo 60 por minuto). Espera un minuto',
     500: 'Fallo interno de El Kuartel',
   };
-  if (!r.ok) throw new Error(messages[r.status] || `La API de El Kuartel respondió ${r.status}`);
+  if (!r.ok) {
+    // Fragmento de la respuesta para diagnosticar, sin la clave
+    const body = (await r.text().catch(() => '')).replace(key, '***').slice(0, 160);
+    throw new Error(`${messages[r.status] || `La API de El Kuartel respondió ${r.status}`}${body ? ` · ${body}` : ''}`);
+  }
   return normalizePlayers(extractList(await r.json()));
 }
 
