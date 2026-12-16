@@ -47,7 +47,7 @@ router.get('/login', (req, res) => {
     response_type: 'code',
     client_id: c.clientId,
     redirect_uri: c.redirectUri,
-    scope: 'openid', // solo openid: pedir email, profile o phone impide autorizar
+    scope: 'openid email', // openid y email; no pedir profile ni phone
     state,
     nonce,
     code_challenge: challenge,
@@ -57,17 +57,25 @@ router.get('/login', (req, res) => {
 });
 
 // Crea un usuario SSO con un nombre de usuario libre; la contraseña es aleatoria y no se puede usar
-async function createSsoUser(sub, nickname) {
+// El email solo se guarda si no lo usa ya otra cuenta (el correo es único)
+async function emailFree(email) {
+  if (!email) return null;
+  const { rows } = await pool.query('SELECT 1 FROM users WHERE lower(email) = lower($1)', [email]);
+  return rows.length ? null : email;
+}
+
+async function createSsoUser(sub, nickname, email = null) {
   const base = usernameBase(nickname || 'jugador');
   const hash = await bcrypt.hash(randomToken(32), 10);
+  const mail = await emailFree(email);
   for (let i = 0; i < 50; i += 1) {
     const candidate = i === 0 ? base : `${base.slice(0, 30 - String(i + 1).length - 1)}_${i + 1}`;
     try {
       const { rows } = await pool.query(
-        `INSERT INTO users (username, password_hash, role, must_change_password, source, sso_sub, display_name)
-         VALUES ($1, $2, 'user', false, 'sso', $3, $4)
+        `INSERT INTO users (username, password_hash, role, must_change_password, source, sso_sub, display_name, email)
+         VALUES ($1, $2, 'user', false, 'sso', $3, $4, $5)
          RETURNING id, username, role, token_version, active`,
-        [candidate, hash, sub, nickname || null]
+        [candidate, hash, sub, nickname || null, mail]
       );
       return rows[0];
     } catch (err) {
@@ -141,6 +149,10 @@ async function callback(req, res) {
 
   const sub = idClaims.sub;
   if (!sub) return fail('token_invalido');
+  // El email viene en el ID token si el jugador lo acepta; se guarda para comunicaciones
+  const email = typeof idClaims.email === 'string' && idClaims.email.includes('@') && idClaims.email_verified !== false
+    ? idClaims.email.trim().toLowerCase()
+    : null;
   const nickname = String(access.nickname || '').trim().slice(0, 60);
 
   try {
@@ -156,8 +168,10 @@ async function callback(req, res) {
         "UPDATE users SET display_name = COALESCE(NULLIF($2, ''), display_name) WHERE id = $1",
         [user.id, nickname]
       );
+      const mail = await emailFree(email);
+      if (mail) await pool.query('UPDATE users SET email = $2 WHERE id = $1 AND email IS NULL', [user.id, mail]);
     } else {
-      user = await createSsoUser(sub, nickname);
+      user = await createSsoUser(sub, nickname, email);
     }
     res.clearCookie(TX_COOKIE);
     issueSession(res, user);
@@ -167,4 +181,4 @@ async function callback(req, res) {
   }
 }
 
-module.exports = { router, callback };
+module.exports = { router, callback, createSsoUser };

@@ -82,4 +82,40 @@ ${fallback(href)}`;
   };
 }
 
-module.exports = { inviteEmail, resetEmail };
+
+// Aviso de matriz compartida. Si el destinatario aún no ha rellenado sus datos, el correo se lo pide.
+function shareEmail({ recipientName, sharerName, tournamentTitle, matrixCount, link, needsProfile }) {
+  const meta = `${matrixCount} ${matrixCount === 1 ? 'matriz' : 'matrices'}`;
+  const headline = needsProfile ? 'Te han compartido esta matriz' : `${sharerName} te ha compartido una matriz`;
+  const intro = needsProfile
+    ? `${esc(sharerName)} te ha compartido la matriz <strong>${esc(tournamentTitle)}</strong>. Entra y rellena tus datos para empezar.`
+    : `${esc(sharerName)} te ha compartido la matriz <strong>${esc(tournamentTitle)}</strong>. Ya puedes verla y editarla.`;
+  const cta = needsProfile ? 'Entrar y rellenar mis datos' : 'Abrir la matriz';
+  const text = needsProfile
+    ? `Hola ${recipientName},\n\n${sharerName} te ha compartido la matriz "${tournamentTitle}" (${meta}).\n\nEntra y rellena tus datos para empezar:\n${link}\n\nSi no esperabas este correo, puedes ignorarlo.`
+    : `Hola ${recipientName},\n\n${sharerName} te ha compartido la matriz "${tournamentTitle}" (${meta}).\n\nÁbrela aquí:\n${link}\n\nSi no esperabas este correo, puedes ignorarlo.`;
+  const body = `
+<tr><td style="padding:28px 28px 8px;">
+  <p style="margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6b6258;">Torneo compartido</p>
+  <h1 style="margin:0 0 14px;font-family:Arial Black,Arial,sans-serif;font-size:24px;line-height:1.2;">${esc(headline)}</h1>
+  ${para(`Hola <strong>${esc(recipientName)}</strong>,`)}
+  ${para(intro)}
+</td></tr>
+<tr><td style="padding:4px 28px 8px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf6ec;border:1px solid #d9d0bd;border-radius:10px;">
+  <tr><td style="padding:14px 16px;">
+    <p style="margin:0 0 4px;font-size:16px;font-weight:700;">${esc(tournamentTitle)}</p>
+    <p style="margin:0;font-size:13px;color:#6b6258;">${esc(meta)}</p>
+  </td></tr></table>
+</td></tr>
+${button(link, cta)}
+<tr><td style="padding:12px 28px 0;">${small('Solo quien te la comparte puede quitarte el acceso. Si no esperabas este correo, puedes ignorarlo.')}</td></tr>
+${fallback(link)}`;
+  return {
+    subject: needsProfile ? `${sharerName} te ha compartido una matriz: entra y rellena tus datos` : `${sharerName} te ha compartido la matriz ${tournamentTitle}`,
+    text,
+    html: layout({ preheader: `${sharerName} te ha compartido una matriz.`, body }),
+  };
+}
+
+module.exports = { inviteEmail, resetEmail, shareEmail };

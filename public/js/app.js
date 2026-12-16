@@ -133,6 +133,12 @@ async function enterApp() {
   if (S.user.must_change_password) return showPassword();
   if (!S.meta) S.meta = await api('/tournaments/meta');
   setNavRestricted(false);
+  // Enlace de correo: #torneo=ID abre directamente ese torneo
+  const deep = location.hash.match(/^#torneo=(\d+)$/);
+  if (deep) {
+    history.replaceState(null, '', location.pathname);
+    return openTournament(deep[1]);
+  }
   showList();
 }
 
@@ -999,7 +1005,7 @@ function renderShare(d) {
     : '<li class="share-empty">Todavía no has compartido este torneo con nadie.</li>';
   const hasCandidates = d.candidates.length > 0;
   $('share-candidate').innerHTML = hasCandidates
-    ? d.candidates.map((c) => `<option value="${c.id}">${esc(c.displayName)} (${esc(c.username)})</option>`).join('')
+    ? d.candidates.map((c) => `<option value="${esc(c.key)}">${esc(c.displayName)} (${esc(c.username)})${c.source === 'kuartel' ? ' · El Kuartel' : ''}</option>`).join('')
     : '<option value="">No hay más usuarios disponibles</option>';
   $('share-candidate').disabled = !hasCandidates;
   $('share-form').querySelector('button').disabled = !hasCandidates;
@@ -1017,11 +1023,12 @@ async function openShare() {
 
 $('share-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const userId = Number($('share-candidate').value);
-  if (!userId) return;
+  const key = $('share-candidate').value;
+  if (!key) return;
+  const body = key.startsWith('s:') ? { ssoSub: key.slice(2) } : { userId: Number(key.slice(2)) };
   try {
     renderShare(await withBusy(e.currentTarget.querySelector('button'), 'Compartiendo…', () =>
-      api(`/tournaments/${S.tid}/share`, { method: 'POST', body: { userId } })));
+      api(`/tournaments/${S.tid}/share`, { method: 'POST', body })));
     setMsg($('share-msg'), 'Torneo compartido.', 'ok');
   } catch (err) {
     setMsg($('share-msg'), err.message, 'error');

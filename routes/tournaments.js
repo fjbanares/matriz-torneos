@@ -10,6 +10,10 @@ const { sanitizeBcpEvent } = require('../validate');
 const { buildExplainPrompt } = require('../ai/prompt');
 const { computePlan, visibleState } = require('../ai/engine');
 const { computeSigmarPlan } = require('../ai/engine-sigmar');
+const { shareEmail } = require('../mail/templates');
+const { sendMail } = require('../mail/brevo');
+const { fetchPlayers } = require('../kuartel/api');
+const { createSsoUser } = require('./sso');
 const { callOpenRouter, parseJsonAnswer } = require('../ai/openrouter');
 const { buildFromImport, summarize } = require('../bcp/normalize');
 
@@ -302,8 +306,25 @@ async function shareState(id) {
      ORDER BY u.username`,
     [id]
   );
-  const shape = (u) => ({ id: u.id, username: u.username, displayName: u.display_name ?? u.username });
-  return { members: members.map(shape), candidates: candidates.map(shape) };
+  const shape = (u) => ({ key: `u:${u.id}`, id: u.id, username: u.username, displayName: u.display_name ?? u.username, source: 'manual' });
+  // Jugadores de El Kuartel que aún no tienen cuenta aquí: se identifican por su sub
+  let remote = [];
+  let remoteError = null;
+  try {
+    const players = await fetchPlayers();
+    const { rows: linked } = await pool.query('SELECT sso_sub FROM users WHERE sso_sub IS NOT NULL');
+    const known = new Set(linked.map((r) => r.sso_sub));
+    remote = players
+      .filter((p) => !known.has(p.sub))
+      .map((p) => ({ key: `s:${p.sub}`, id: null, username: p.nickname, displayName: p.nickname, source: 'kuartel' }));
+  } catch (err) {
+    remoteError = err.message;
+  }
+  return {
+    members: members.map(shape),
+    candidates: [...candidates.map(shape), ...remote],
+    remoteError,
+  };
 }
 
 // Devuelve el id del torneo si quien pide es su propietario; si no, responde y devuelve null
@@ -321,20 +342,63 @@ router.get('/:id/share', async (req, res) => {
   if (id) res.json(await shareState(id));
 });
 
+// Avisa por correo al destinatario de una matriz compartida. Si no tiene email, no se envía nada.
+async function notifyShare(tournamentId, userId) {
+  const { rows: rec } = await pool.query('SELECT email, username, display_name, team_name FROM users WHERE id = $1', [userId]);
+  const r = rec[0];
+  if (!r || !r.email || !r.email.trim()) return;
+  const { rows: t } = await pool.query(
+    `SELECT t.title, u.username AS owner_username, u.display_name AS owner_display,
+            (SELECT COUNT(*) FROM matrices m WHERE m.tournament_id = t.id) AS matrix_count
+       FROM tournaments t JOIN users u ON u.id = t.owner_id WHERE t.id = $1`,
+    [tournamentId]
+  );
+  const info = t[0];
+  if (!info) return;
+  const mail = shareEmail({
+    recipientName: r.display_name || r.username,
+    sharerName: info.owner_display || info.owner_username,
+    tournamentTitle: info.title,
+    matrixCount: Number(info.matrix_count),
+    link: `${process.env.APP_URL}/#torneo=${tournamentId}`,
+    needsProfile: !r.display_name || !r.team_name,
+  });
+  await sendMail({ to: r.email, subject: mail.subject, text: mail.text, html: mail.html });
+}
+
 router.post('/:id/share', async (req, res) => {
   const id = await ownerOnly(req, res);
   if (!id) return;
-  const userId = parseId(req.body?.userId);
+  let userId = parseId(req.body?.userId);
+  const ssoSub = typeof req.body?.ssoSub === 'string' ? req.body.ssoSub.trim() : '';
+  if (!userId && ssoSub) {
+    // Jugador de El Kuartel sin cuenta aquí: se crea su usuario SSO al compartir
+    const { rows: found } = await pool.query('SELECT id FROM users WHERE sso_sub = $1', [ssoSub]);
+    if (found[0]) {
+      userId = found[0].id;
+    } else {
+      let player;
+      try {
+        player = (await fetchPlayers()).find((p) => p.sub === ssoSub);
+      } catch (err) {
+        return res.status(502).json({ error: 'No se pudo consultar El Kuartel. Inténtalo de nuevo.' });
+      }
+      if (!player) return res.status(404).json({ error: 'Jugador no encontrado en El Kuartel' });
+      const created = await createSsoUser(ssoSub, player.nickname, player.email);
+      userId = created.id;
+    }
+  }
   if (!userId) return res.status(400).json({ error: 'Elige un usuario' });
   const { rows } = await pool.query('SELECT id FROM users WHERE id = $1', [userId]);
   if (!rows[0]) return res.status(404).json({ error: 'Usuario no encontrado' });
   // No se puede añadir al propietario como editor
-  await pool.query(
+  const added = await pool.query(
     `INSERT INTO tournament_members (tournament_id, user_id)
      SELECT $1, $2 WHERE $2 <> (SELECT owner_id FROM tournaments WHERE id = $1)
      ON CONFLICT DO NOTHING`,
     [id, userId]
   );
+  if (added.rowCount > 0) await notifyShare(id, userId).catch((err) => console.error('[correo] compartir:', err.message));
   res.json(await shareState(id));
 });
 
