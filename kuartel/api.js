@@ -1,0 +1,42 @@
+// Cliente de la API de jugadores de El Kuartel (partner). La clave solo se lee del entorno del servidor.
+const DEFAULT_URL = 'https://elkuartel.com/api/partner/players';
+
+// Acepta la respuesta como lista directa o dentro de un campo (players, data, items)
+function extractList(data) {
+  if (Array.isArray(data)) return data;
+  for (const key of ['players', 'data', 'items', 'results']) {
+    if (data && Array.isArray(data[key])) return data[key];
+  }
+  return [];
+}
+
+// Normaliza cada jugador a { sub, nickname, email } aceptando los nombres de campo más habituales
+function normalizePlayers(list) {
+  return list
+    .map((p) => ({
+      sub: String(p.sub ?? p.id ?? p.player_id ?? '').trim(),
+      nickname: String(p.nickname ?? p.nick ?? p.username ?? p.name ?? '').trim().slice(0, 60),
+      email: typeof p.email === 'string' && p.email.includes('@') ? p.email.trim().toLowerCase() : null,
+    }))
+    .filter((p) => p.sub);
+}
+
+// Devuelve los jugadores o lanza error si no hay clave o la API falla
+async function fetchPlayers() {
+  const key = process.env.EL_KUARTEL_API_KEY;
+  if (!key) throw new Error('Falta EL_KUARTEL_API_KEY en el servidor');
+  const url = process.env.EL_KUARTEL_PLAYERS_URL || DEFAULT_URL;
+  const r = await fetch(url, {
+    headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
+    signal: AbortSignal.timeout(10000),
+  });
+  const messages = {
+    401: 'La clave de la API de El Kuartel no es válida o está revocada',
+    429: 'Demasiadas consultas a El Kuartel (máximo 60 por minuto). Espera un minuto',
+    500: 'Fallo interno de El Kuartel',
+  };
+  if (!r.ok) throw new Error(messages[r.status] || `La API de El Kuartel respondió ${r.status}`);
+  return normalizePlayers(extractList(await r.json()));
+}
+
+module.exports = { fetchPlayers, normalizePlayers, extractList };
