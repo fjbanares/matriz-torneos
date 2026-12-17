@@ -564,3 +564,9 @@ table.matrix.no-disp thead tr:nth-child(3) { display: none; }
 /* Aviso del diálogo de compartir cuando falla la consulta a El Kuartel */
 .share-remote-msg { margin: 0 0 .6rem; padding: .5rem .7rem; border: 1px solid var(--danger); border-radius: var(--radius-sm); color: var(--danger); background: var(--red-soft); }
 .share-remote-msg[hidden] { display: none; }
+
+/* Informe de importación de la matriz */
+.import-dlg { width: min(640px, calc(100% - 2rem)); }
+.import-list { margin: .3rem 0 .6rem; padding-left: 1.1rem; font-size: .86rem; line-height: 1.55; }
+.import-list li { margin: .15rem 0; }
+#import-file { display: none !important; }

@@ -1366,6 +1366,8 @@ document.addEventListener('click', async (e) => {
   }
   if (action === 'ai-predict') return askPredict();
   if (action === 'flip-toggle') { S.flip = !S.flip; return renderPanel(); }
+  if (action === 'export-matrix') return exportMatrix();
+  if (action === 'import-matrix') return $('import-file').click();
   if (action === 'map-view') return openMaps(Number(btn.dataset.i), Number(btn.dataset.j));
   if (action === 'map-close') return $('map-dialog').close();
   if (action === 'legend-open') return $('legend-dialog').showModal();
@@ -1720,3 +1722,69 @@ document.addEventListener('click', (e) => {
 
 // ---------- Arranque ----------
 start();
+
+
+// ---------- Excel de la matriz: descargar e importar ----------
+async function exportMatrix() {
+  if (!S.tid) return;
+  const r = await fetch(`/api/tournaments/${S.tid}/xlsx/export`, { credentials: 'same-origin' });
+  if (!r.ok) {
+    const d = await r.json().catch(() => ({}));
+    return setStatus(d.error || 'No se pudo descargar la matriz', 'error');
+  }
+  const blob = await r.blob();
+  const m = (r.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = m ? m[1] : 'torneo.xlsx';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function importMatrixFile(file) {
+  if (S.dirty) await flush();
+  const base64 = await new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result).split(',')[1]);
+    fr.onerror = () => reject(new Error('No se pudo leer el fichero'));
+    fr.readAsDataURL(file);
+  });
+  const r = await api(`/tournaments/${S.tid}/xlsx/import`, { method: 'POST', body: { file: base64 } });
+  // Guarda lo que cuadra con la versión actual; si alguien cambió el torneo, el servidor lo rechaza
+  await api(`/tournaments/${S.tid}`, { method: 'PUT', body: { ...r.state, baseVersion: r.version } });
+  await openTournament(S.tid);
+  showImportReport(r.report);
+}
+
+document.addEventListener('change', async (e) => {
+  if (e.target.id !== 'import-file') return;
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    await importMatrixFile(file);
+  } catch (err) {
+    setStatus(err.status === 409
+      ? 'El torneo cambió mientras importabas. Vuelve a importar el fichero.'
+      : (err.message || 'No se pudo importar el fichero'), 'error');
+  }
+});
+
+// Informe de la importación: lo que se actualizó y lo que no cuadró, con su motivo
+function showImportReport(report) {
+  const dlg = document.createElement('dialog');
+  dlg.className = 'list-dlg import-dlg';
+  const sheets = (report.sheets || []).map((s) => `<li>${esc(s.name)}: ${s.updated} actualizadas · ${s.unchanged} sin cambios · ${s.notUpdated} no actualizadas</li>`).join('');
+  const msgs = (report.messages || []).map((m) => `<li>${esc(m)}</li>`).join('');
+  dlg.innerHTML = `<div class="list-dlg-body">
+    <h2>Importación de la matriz</h2>
+    <p><strong>${report.updated}</strong> casillas actualizadas · <strong>${report.notUpdated}</strong> no actualizadas</p>
+    ${sheets ? `<ul class="import-list">${sheets}</ul>` : ''}
+    ${msgs ? `<h3 class="share-h">Avisos</h3><ul class="import-list">${msgs}</ul>` : '<p class="hint">Todo cuadraba.</p>'}
+    <div class="dlg-actions"><button type="button" class="btn primary" id="import-close">Cerrar</button></div>
+  </div>`;
+  document.body.appendChild(dlg);
+  dlg.addEventListener('close', () => dlg.remove());
+  dlg.querySelector('#import-close').addEventListener('click', () => dlg.close());
+  dlg.showModal();
+}

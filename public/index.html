@@ -126,7 +126,10 @@
           </div>
           <div class="t-tools">
             <span class="save-status" id="save-status" aria-live="polite"></span>
-            <button type="button" class="btn small" data-action="share-open" id="share-open" hidden>Compartir</button>
+            <button type="button" class="btn small icon-btn" data-action="share-open" id="share-open" hidden data-tip="Compartir" aria-label="Compartir torneo" title="Compartir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg></button>
+            <button type="button" class="btn small icon-btn" data-action="export-matrix" data-tip="Descargar Excel" aria-label="Descargar la matriz en Excel" title="Descargar Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button>
+            <button type="button" class="btn small icon-btn" data-action="import-matrix" data-tip="Importar Excel" aria-label="Importar matriz desde Excel" title="Importar Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg></button>
+            <input type="file" id="import-file" accept=".xlsx" hidden>
           </div>
         </div>
         <div class="tabs-bar" id="tabs" role="tablist" aria-label="Matrices del torneo"></div>

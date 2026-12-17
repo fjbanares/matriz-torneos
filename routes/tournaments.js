@@ -11,6 +11,8 @@ const { buildExplainPrompt } = require('../ai/prompt');
 const { computePlan, visibleState } = require('../ai/engine');
 const { computeSigmarPlan } = require('../ai/engine-sigmar');
 const { shareEmail } = require('../mail/templates');
+const { buildTemplate } = require('./matrix-xlsx-template');
+const { applyImport } = require('./matrix-xlsx-import');
 const { sendMail } = require('../mail/brevo');
 const { fetchPlayers } = require('./kuartel-api');
 const { createSsoUser } = require('./sso');
@@ -105,12 +107,7 @@ router.post('/', async (req, res) => {
 });
 
 // Estado completo del torneo: jugadores propios y todas sus matrices
-router.get('/:id', async (req, res) => {
-  const id = parseId(req.params.id);
-  if (!id) return res.status(400).json({ error: 'Identificador no válido' });
-
-  const access = await accessTo(id, req.user);
-  if (!access) return res.status(404).json({ error: 'Torneo no encontrado' });
+async function loadState(id, access) {
   const t = access.t;
 
   const n = t.players_per_team;
@@ -161,7 +158,7 @@ router.get('/:id', async (req, res) => {
     };
   });
 
-  res.json({
+  return {
     id: t.id,
     title: t.name,
     teamName: t.team_name,
@@ -173,7 +170,67 @@ router.get('/:id', async (req, res) => {
     version: t.version,
     isOwner: access.isOwner,
     ownerName: t.owner_name,
-  });
+  };
+}
+
+router.get('/:id', async (req, res) => {
+  const id = parseId(req.params.id);
+  if (!id) return res.status(400).json({ error: 'Identificador no válido' });
+
+  const access = await accessTo(id, req.user);
+  if (!access) return res.status(404).json({ error: 'Torneo no encontrado' });
+  res.json(await loadState(id, access));
+});
+
+// Exporta el torneo a XLSX: una hoja por equipo rival
+router.get('/:id/xlsx/export', async (req, res) => {
+  const id = parseId(req.params.id);
+  if (!id) return res.status(400).json({ error: 'Identificador no válido' });
+  const access = await accessTo(id, req.user);
+  if (!access) return res.status(404).json({ error: 'Torneo no encontrado' });
+  const state = await loadState(id, access);
+  const file = buildTemplate({ ...state, id });
+  const base = String(state.title || 'torneo').replace(/[^\w\- ]+/g, '').trim().slice(0, 60) || 'torneo';
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', `attachment; filename="${base}.xlsx"`);
+  res.send(file);
+});
+
+// Lee una plantilla rellena y devuelve el estado con los cambios válidos y el informe (no guarda nada)
+router.post('/:id/xlsx/import', async (req, res) => {
+  const id = parseId(req.params.id);
+  if (!id) return res.status(400).json({ error: 'Identificador no válido' });
+  const access = await accessTo(id, req.user);
+  if (!access) return res.status(404).json({ error: 'Torneo no encontrado' });
+  const b64 = typeof req.body?.file === 'string' ? req.body.file.replace(/^data:.*;base64,/, '') : '';
+  if (!b64) return res.status(400).json({ error: 'Elige un fichero XLSX' });
+  const buffer = Buffer.from(b64, 'base64');
+  if (buffer.length === 0 || buffer.length > 2 * 1024 * 1024) return res.status(400).json({ error: 'El fichero no es válido (máximo 2 MB)' });
+  let XLSX;
+  try { XLSX = require('xlsx'); } catch { return res.status(500).json({ error: 'Falta la librería de hojas de cálculo en el servidor' }); }
+  try {
+    const state = await loadState(id, access);
+    const { state: merged, report } = applyImport(buffer, state, XLSX);
+    if (report.error) return res.status(400).json({ error: report.error });
+    const toSave = {
+      title: merged.title,
+      teamName: merged.teamName,
+      playersPerTeam: merged.playersPerTeam,
+      own: merged.own.map((p) => ({ name: p.name, faction: p.faction, disposition: p.disposition })),
+      matrices: merged.matrices.map((m) => ({
+        rivalName: m.rivalName,
+        rivals: m.rivals.map((r) => ({ name: r.name, faction: r.faction, disposition: r.disposition, listText: r.listText ?? '', listUrl: r.listUrl ?? null })),
+        hiddenCols: m.hiddenCols,
+        hiddenRows: m.hiddenRows,
+        cells: m.cells,
+        mapCells: m.mapCells,
+      })),
+    };
+    res.json({ report, state: toSave, version: state.version });
+  } catch (err) {
+    console.error('[importar matriz]', err.message);
+    res.status(400).json({ error: 'No se pudo leer el fichero. Comprueba que es la plantilla descargada de La Matriz.' });
+  }
 });
 
 // Guarda el estado completo (la pantalla envía todo cada vez que hay cambios)
