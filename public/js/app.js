@@ -298,7 +298,19 @@ async function logout() {
 }
 
 // ---------- Lista de torneos ----------
+// Aviso de orientación: solo dentro de un torneo, en móvil, con el dispositivo en vertical
+function setMatrixMode(on) {
+  document.body.classList.toggle('in-matrix', on);
+  if (on && screen.orientation?.lock) {
+    // Solo funciona en algunos navegadores (p. ej. Android); el aviso cubre el resto de casos
+    screen.orientation.lock('landscape').catch(() => {});
+  } else if (!on && screen.orientation?.unlock) {
+    screen.orientation.unlock();
+  }
+}
+
 async function showList() {
+  setMatrixMode(false);
   await flush();
   S.T = null;
   S.tid = null;
@@ -466,6 +478,7 @@ $('new-form').addEventListener('submit', async (e) => {
 
 // ---------- Torneo: carga y guardado ----------
 async function openTournament(id) {
+  setMatrixMode(true);
   if (S.aiBusy) return setStatus('Consulta en curso, espere a que termine.', 'error');
   S.flip = false;
   await flush();
