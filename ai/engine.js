@@ -208,8 +208,13 @@ function computePlan(state, position) {
   // Desglose por cada defensor nuestro permitido
   const options = allowedA.map((D, r) => {
     // Defensor rival previsto: el que minimiza nuestro resultado frente a este defensor
-    let cE = 0;
-    listA.forEach((dB, c) => { if (rowsD[r][c] < rowsD[r][cE]) cE = c; });
+    const EPS = 1e-9;
+    const minVal = Math.min(...rowsD[r]);
+    const tiedRival = listA.map((_, c) => c).filter((c) => rowsD[r][c] <= minVal + EPS);
+    // Desempate: menos cruces en los que nuestro jugador saca 5 o más (el rival rinde mejor en esos cruces)
+    const count5 = (c) => state.own.reduce((acc, _, i) => acc + (m.cells[i][c] >= 5 ? 1 : 0), 0);
+    let cE = tiedRival[0];
+    tiedRival.forEach((c) => { if (count5(c) < count5(cE)) cE = c; });
     const E = listA[cE];
     const rA = without(full, [D]);
     const rB = without(full, [E]);
@@ -231,6 +236,7 @@ function computePlan(state, position) {
       defender: name(D),
       ourAttackers: pA.map(name),
       opponentDefender: rname(E),
+      opponentTies: tiedRival.map((c) => rname(listA[c])),
       opponentAttackers: pB.map(rname),
       ourFaces: rname(ourFaces),
       opponentFaces: name(oppFaces),
@@ -243,9 +249,14 @@ function computePlan(state, position) {
   });
 
   // Defensor recomendado: el de mejor resultado en el peor caso
-  let best = 0;
-  options.forEach((o, r) => { if (o.perGame > options[best].perGame) best = r; });
+  const worstOf = (r) => Math.min(...rowsD[r]);
+  const bestWorst = Math.max(...options.map((_, r) => worstOf(r)));
+  const tiedOurs = options.map((_, r) => r).filter((r) => worstOf(r) >= bestWorst - 1e-9);
+  const meanOf = (r) => rowsD[r].reduce((a, b) => a + b, 0) / rowsD[r].length;
+  let best = tiedOurs[0];
+  tiedOurs.forEach((r) => { if (meanOf(r) > meanOf(best)) best = r; });
   options[best].recommended = true;
+  const ourTies = tiedOurs.map((r) => options[r].defender);
   const rec = options[best];
 
   const total = Math.round(top.value * 100) / 100;
@@ -258,6 +269,8 @@ function computePlan(state, position) {
     gamesInRound: n,
     ourDefender: rec.defender,
     opponentDefender: rec.opponentDefender,
+    opponentDefenderTies: rec.opponentTies,
+    ourDefenderTies: ourTies,
     ourAttackers: rec.ourAttackers,
     opponentAttackers: rec.opponentAttackers,
     ourDefenderFaces: rec.ourFaces,

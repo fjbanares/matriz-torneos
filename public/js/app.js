@@ -614,6 +614,19 @@ function renderTournament() {
 }
 
 function renderTabs() {
+  const sel = $('tabs-select');
+  if (sel) {
+    sel.innerHTML = S.T.matrices.map((m, i) =>
+      `<option value="${m.id}" ${same(m.id, S.activeId) ? 'selected' : ''}>${i + 1} · ${esc(m.rivalName)}</option>`).join('')
+      + '<option value="__add">+ Nueva matriz</option>';
+    if (!sel.dataset.bound) {
+      sel.dataset.bound = '1';
+      sel.addEventListener('change', () => {
+        if (sel.value === '__add') return document.querySelector('[data-action="add-matrix"]')?.click();
+        selectMatrix(Number(sel.value));
+      });
+    }
+  }
   const tabs = S.T.matrices.map((m, i) => {
     const sel = same(m.id, S.activeId);
     return `<button type="button" role="tab" id="tab-${m.id}" aria-selected="${sel}" aria-controls="matrix-panel"
@@ -930,7 +943,7 @@ function predictionView(result, model, createdAt) {
     <p class="pred-meta">Guardado el ${esc(when)} · ${esc(model)} · ${esc(p.firstModule)}${p.starRuleApplied ? ' · regla de la estrella aplicada' : ''}</p>
     <div class="pred-kpis">
       <div class="pred-kpi"><div class="lbl">Ejército defensor (nosotros)</div><div class="val">${esc(p.ourDefender)}</div><div class="sub">Recomendado para salir de defensor</div></div>
-      <div class="pred-kpi"><div class="lbl">Ejército defensor rival previsto</div><div class="val">${esc(p.opponentDefender)}</div><div class="sub">Según su estrategia mixta</div></div>
+      <div class="pred-kpi"><div class="lbl">Ejército defensor rival previsto</div><div class="val">${esc(p.opponentDefender)}</div><div class="sub">${p.opponentDefenderTies && p.opponentDefenderTies.length > 1 ? `Empate en el resultado con ${p.opponentDefenderTies.filter((x) => x !== p.opponentDefender).map(esc).join(', ')}. Se elige el de menos cruces favorables para el rival.` : 'Según su estrategia mixta'}</div></div>
       <div class="pred-kpi"><div class="lbl">Resultado medio por partida (1–7)</div>
         <div class="val">${fmt1(p.expectedPerGameUs)} <span class="pred-muted">nosotros</span></div>
         <div class="sub">${fmt1(p.expectedPerGameOpponent)} rival · suma de las ${p.gamesInRound} partidas: ${fmt1(p.expectedTotalUs)} y ${fmt1(p.expectedTotalOpponent)}</div></div>

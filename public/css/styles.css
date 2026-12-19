@@ -583,3 +583,47 @@ table.matrix.no-disp thead tr:nth-child(3) { display: none; }
   body.in-matrix .rotate-overlay h2 { margin: 0; font-family: var(--display); font-size: 1.3rem; }
   body.in-matrix .rotate-overlay p { margin: 0; color: var(--muted); max-width: 30ch; }
 }
+
+
+/* ===== Versión móvil (≤ 820 px). No afecta al escritorio. ===== */
+.tabs-select { display: none; }
+@media (max-width: 820px) {
+  /* Equipos rivales: selector en lugar de pestañas diminutas */
+  .tabs-bar { display: none; }
+  .tabs-select {
+    display: block; width: 100%; min-height: 48px; font-size: 16px; font-weight: 700;
+    margin: .4rem 0 .6rem; padding: .5rem .8rem; border-radius: var(--radius-sm);
+    background: var(--card); border: 1px solid var(--line);
+  }
+  /* Tamaños para el dedo y sin zoom automático al escribir */
+  .btn { min-height: 44px; font-size: 15px; }
+  .btn.small { min-height: 40px; font-size: 14px; }
+  .icon-btn { width: 44px; height: 44px; }
+  input, select, textarea { font-size: 16px; min-height: 44px; }
+
+  /* Cabecera del torneo: título y acciones en dos filas */
+  .t-head, .panel-head { flex-wrap: wrap; gap: .6rem; }
+  .t-head h1, .rival-title h2 { font-size: 1rem; }
+  .tools { width: 100%; justify-content: flex-end; }
+
+  /* Matriz: tabla con desplazamiento, primera columna fija y casillas más grandes */
+  .table-wrap { -webkit-overflow-scrolling: touch; }
+  table.matrix td .cell-sel, table.matrix td.cell .cell-sel { min-height: 44px; font-size: 16px; }
+  table.matrix td.cell { min-width: 84px; }
+  table.matrix .star, table.matrix .map-btn { min-width: 40px; min-height: 40px; }
+  table.matrix .eye, table.matrix .report, table.matrix .wand { min-width: 36px; min-height: 36px; }
+
+  /* Lista de torneos: tarjetas a todo el ancho, acciones debajo */
+  .t-list li { flex-direction: column; align-items: stretch; gap: .6rem; }
+  .t-list .list-actions, .list-actions { flex-wrap: wrap; }
+  .list-actions .btn { flex: 1 1 auto; }
+
+  /* Diálogos a pantalla casi completa */
+  dialog { width: calc(100% - 1rem); max-width: none; max-height: 92vh; }
+  .list-dlg-body { padding: .9rem; }
+  .dlg-actions { flex-wrap: wrap; }
+  .dlg-actions .btn { flex: 1 1 auto; }
+
+  /* Pantallas de cuenta y administración: una columna */
+  .admin-block, .panel-grid, .two-col { grid-template-columns: 1fr !important; }
+}
