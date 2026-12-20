@@ -653,6 +653,7 @@ const FLIP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 // Vista volteada: rivales en filas, nuestros jugadores en columnas. Mismo aspecto que la matriz normal; solo lectura.
 function renderFlipPanel(m) {
   const panel = $('matrix-panel');
+  if (touchLandscape() && document.body.classList.contains('in-matrix')) { panel.innerHTML = flipLandHtml(m); return; }
   const n = S.T.playersPerTeam;
   const idx = range(0, n - 1);
   const dispLabel = (k) => (S.meta.dispositions.find((d) => d.key === k) || { label: '' }).label;
@@ -839,7 +840,7 @@ function renderPanel() {
       const rv = m.rivals[j];
       if (row === 1) {
         const lbl = `columna ${j + 1}${rv.name ? ' (' + rv.name + ')' : ''}`;
-        return `<th scope="col" class="rh"><div class="rh-row">${eyeBtn('toggle-col', j, false, lbl)}<input class="rival-name-in" data-action="rival-player-name" data-j="${j}" value="${esc(rv.name)}" placeholder="Rival ${j + 1}" aria-label="Nombre del jugador rival ${j + 1}"></div></th>`;
+        return `<th scope="col" class="rh"><div class="rh-row">${eyeBtn('toggle-col', j, false, lbl)}<button type="button" class="pl-name" data-short-toggle data-placeholder="Rival ${j + 1}" title="${esc(rv.name)}" aria-label="Editar el nombre del jugador rival ${j + 1}">${esc(shortName(rv.name) || `Rival ${j + 1}`)}</button><input class="rival-name-in" data-short-input data-action="rival-player-name" data-j="${j}" value="${esc(rv.name)}" hidden placeholder="Rival ${j + 1}" aria-label="Nombre del jugador rival ${j + 1}"></div></th>`;
       }
       if (row === 2) {
         return `<th scope="col" class="rh"><div class="rh-row">${listControl(j)}<select class="fac-sel" data-action="rival-faction" data-j="${j}" aria-label="Ejército del rival ${j + 1}">${facOpts(rv.faction)}</select></div></th>`;
@@ -857,8 +858,8 @@ function renderPanel() {
         return `<tr class="row-hidden"><th scope="row" colspan="${cols.length + 2}" class="sticky"><div class="cf">${eyeBtn('toggle-row', i, true, label)}<span>Fila oculta: ${esc(own.name || 'Hueco ' + (i + 1))}</span></div></th></tr>`;
       }
       const nameCell = isFirst
-        ? `<input class="name-in" data-action="own-name" data-i="${i}" value="${esc(own.name)}" title="${esc(own.name)}" placeholder="Hueco ${i + 1}" aria-label="Nombre del jugador ${i + 1}">`
-        : (own.name ? `<span class="ellipsis" title="${esc(own.name)}">${esc(own.name)}</span>` : `<span class="hueco ellipsis">Hueco ${i + 1}</span>`);
+        ? `<button type="button" class="pl-name" data-short-toggle data-placeholder="Hueco ${i + 1}" title="${esc(own.name)}" aria-label="Editar el nombre del jugador ${i + 1}">${esc(shortName(own.name) || `Hueco ${i + 1}`)}</button><input class="name-in" data-short-input data-action="own-name" data-i="${i}" value="${esc(own.name)}" hidden placeholder="Hueco ${i + 1}" aria-label="Nombre del jugador ${i + 1}">`
+        : `<span class="pl-name" title="${esc(own.name)}">${esc(shortName(own.name) || `Hueco ${i + 1}`)}</span>`;
       const facCell = isFirst
         ? `<select class="fac-sel" data-action="own-faction" data-i="${i}" aria-label="Ejército del jugador ${i + 1}">${facOpts(own.faction)}</select>`
         : `<span class="pl-fac">${esc(own.faction || '—')}</span>`;
@@ -1950,3 +1951,89 @@ function openCellSheet(sel) {
   e.preventDefault();
   if (type === 'pointerdown') openCellSheet(sel);
 }, true));
+
+// ---------- Nombres en la vista horizontal: solo la primera parte (antes de " - ") ----------
+function shortName(s) { return String(s || '').split(' - ')[0].trim(); }
+// Mostrar el nombre corto; al tocarlo aparece el campo para editar (el valor completo se guarda)
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest?.('[data-short-toggle]');
+  if (!btn) return;
+  const inp = btn.parentElement?.querySelector('[data-short-input]');
+  if (!inp) return;
+  btn.hidden = true; inp.hidden = false; inp.focus(); inp.select();
+});
+document.addEventListener('focusout', (e) => {
+  const inp = e.target.closest?.('[data-short-input]');
+  if (!inp) return;
+  const btn = inp.parentElement?.querySelector('[data-short-toggle]');
+  if (btn) { btn.textContent = shortName(inp.value) || btn.dataset.placeholder || ''; btn.hidden = false; }
+  inp.hidden = true;
+});
+
+// ---------- Vista invertida en horizontal (solo lectura) ----------
+function flipLandHtml(m) {
+  const T = S.T;
+  const n = T.playersPerTeam;
+  const idx = range(0, n - 1);
+  const hasD = hasDisp();
+  const dispLabel = (k) => (S.meta.dispositions.find((d) => d.key === k) || { label: '' }).label;
+  const star = (on) => `<span class="star ro" aria-pressed="${on}" aria-label="${on ? 'Elige mapa' : 'Sin mapa'}">${markIcon(on)}</span>`;
+  const avgOf = (vals) => {
+    const nums = vals.filter((v) => typeof v === 'number');
+    return nums.length ? (nums.reduce((x, y) => x + y, 0) / nums.length).toFixed(1) : '–';
+  };
+  const visOwn = idx.filter((i) => !m.hiddenRows[i]);
+  const visRiv = idx.filter((j) => !m.hiddenCols[j]);
+  const ownTh = (k) => idx.map((i) => {
+    if (m.hiddenRows[i]) return k === 1
+      ? `<th scope="col" class="c-hidden">${eyeBtn('toggle-row', i, true, `jugador ${i + 1}`)}</th>`
+      : '<th class="c-hidden"></th>';
+    const own = T.own[i];
+    if (k === 1) return `<th scope="col" class="fh"><div class="pl-top">${eyeBtn('toggle-row', i, false, `jugador ${i + 1}`)}<span class="pl-name" title="${esc(own.name || '')}">${esc(shortName(own.name) || `Jugador ${i + 1}`)}</span></div></th>`;
+    if (k === 2) return `<th scope="col" class="fh"><span class="pl-fac" title="${esc(own.faction || '')}">${esc(own.faction || 'Sin ejército')}</span></th>`;
+    return `<th scope="col" class="fh c-disp"><span class="disp-chip ${dispClass(own.disposition)}">${esc(dispLabel(own.disposition) || 'Sin disposición')}</span></th>`;
+  }).join('');
+  const body = idx.map((j) => {
+    const rv = m.rivals[j];
+    if (m.hiddenCols[j]) return `<tr class="row-hidden"><th scope="row" colspan="${idx.length + 2}" class="sticky"><div class="pl-top">${eyeBtn('toggle-col', j, true, `rival ${j + 1}`)}<span>Fila oculta: ${esc(rv.name || `Rival ${j + 1}`)}</span></div></th></tr>`;
+    const listBtn = rv.listUrl
+      ? `<a class="report" href="${esc(rv.listUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Ver la lista de ${esc(rv.name || 'rival')} en BCP" title="Ver la lista en BCP">${REPORT_SVG}</a>`
+      : `<button type="button" class="report" data-action="list-open" data-j="${j}" aria-label="Ver la lista de ${esc(rv.name || `rival ${j + 1}`)}" title="Lista del rival">${REPORT_SVG}</button>`;
+    const cells = idx.map((i) => {
+      if (m.hiddenRows[i]) return '<td class="c-hidden"></td>';
+      const v = inv(m.cells[i][j]);
+      const on = Boolean(m.mapCells && m.mapCells[i] && m.mapCells[i][j]);
+      return `<td class="cell ${on ? 'cell-map' : ''}"><div class="cell-inner"><span class="cell-sel ro ${v ? 'sc-' + v : ''}">${v ?? '–'}</span></div></td>`;
+    }).join('');
+    const rowAvg = avgOf(visOwn.map((i) => inv(m.cells[i][j])));
+    return `<tr>
+      <th scope="row" class="sticky"><div class="pl-top">${eyeBtn('toggle-col', j, false, `rival ${j + 1}`)}<span class="pl-name" title="${esc(rv.name || '')}">${esc(shortName(rv.name) || `Rival ${j + 1}`)}</span></div>
+        <div class="pl-sub">${listBtn}<span class="pl-fac" title="${esc(rv.faction || '')}">${esc(rv.faction || 'Sin ejército')}</span>${hasD ? `<span class="disp-chip ${dispClass(rv.disposition)}">${esc(dispLabel(rv.disposition) || 'Sin disposición')}</span>` : ''}</div></th>
+      ${cells}
+      <td class="avg c-avg">${rowAvg}</td>
+    </tr>`;
+  }).join('');
+  const foot = idx.map((i) => (m.hiddenRows[i] ? '<td class="c-hidden"></td>'
+    : `<td class="avg">${avgOf(visRiv.map((j) => inv(m.cells[i][j])))}</td>`)).join('');
+  const all = visOwn.flatMap((i) => visRiv.map((j) => inv(m.cells[i][j])));
+  const colgroup = `<colgroup><col class="col-name">${idx.map((i) => (m.hiddenRows[i] ? '<col class="col-hidden">' : '<col class="col-rival">')).join('')}<col class="col-avg"></colgroup>`;
+  const head1 = `<tr class="r1"><th scope="col" rowspan="${hasD ? 3 : 2}" class="sticky">Rival</th>${ownTh(1)}<th scope="col" rowspan="${hasD ? 3 : 2}" class="c-avg">Prom.</th></tr>`;
+  const head2 = `<tr class="r2">${ownTh(2)}</tr>`;
+  const head3 = hasD ? `<tr class="r3">${ownTh(3)}</tr>` : '';
+  return `
+    <div class="land-head">
+      <h2 class="land-title">${esc(m.rivalName || 'Equipo rival')} <span class="badge">Vista invertida · solo lectura</span></h2>
+      <div class="land-actions">
+        <button type="button" class="btn small" data-action="legend-open">Leyenda</button>
+        <button type="button" class="btn small icon-btn" data-action="flip-toggle" aria-pressed="true" aria-label="Volver a la vista normal" title="Volver a la vista normal">${FLIP_SVG}</button>
+      </div>
+    </div>
+    <div class="table-wrap land-wrap">
+      <table class="matrix land flipland${hasD ? '' : ' no-disp'}">
+        ${colgroup}
+        <thead>${head1}${head2}${head3}</thead>
+        <tbody>${body}</tbody>
+        <tfoot><tr><th scope="row" class="sticky">Promedio</th>${foot}<td class="avg c-avg">${avgOf(all)}</td></tr></tfoot>
+      </table>
+    </div>`;
+}

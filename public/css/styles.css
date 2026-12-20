@@ -801,7 +801,7 @@ h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus, main[tabindex="-1"]:focus, sec
   body.in-matrix .land-actions { display: flex; gap: .3rem; flex: none; }
   body.in-matrix .land-actions .btn { min-height: 30px; font-size: .75rem; padding: .1rem .5rem; }
   body.in-matrix .land-wrap { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; }
-  body.in-matrix table.land { table-layout: fixed; width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: .8rem; }
+  body.in-matrix table.land { table-layout: fixed; width: auto; min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: .8rem; }
   body.in-matrix table.land col.col-name { width: 150px; }
   body.in-matrix table.land col.col-rival { width: 132px; }
   body.in-matrix table.land col.col-avg { width: 52px; }
@@ -842,4 +842,54 @@ h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus, main[tabindex="-1"]:focus, sec
   body.in-matrix .rotate-overlay svg { width: 64px; height: 64px; color: var(--yellow); }
   body.in-matrix .rotate-overlay h2 { margin: 0; font-family: var(--display); font-size: 1.3rem; }
   body.in-matrix .rotate-overlay p { margin: 0; color: var(--muted); max-width: 30ch; }
+}
+
+
+/* ===== Horizontal (móvil tumbado): alturas fijas, nombres cortos y vista invertida propia ===== */
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
+  body.in-matrix [hidden] { display: none !important; }
+  /* Cabecera de rivales: tres filas de altura fija; el encabezado JUGADOR ocupa exactamente las tres */
+  body.in-matrix table.land thead tr { height: 30px; }
+  body.in-matrix table.land thead th.sticky { height: 90px; }
+  /* Filas de jugadores/rivales: misma altura en la celda de jugador y en las casillas */
+  body.in-matrix table.land tbody tr { height: 50px; }
+  body.in-matrix table.land tbody th.sticky, body.in-matrix table.land tbody td { height: 50px; box-sizing: border-box; }
+  /* Nombre corto en una sola línea */
+  body.in-matrix .pl-name { display: block; width: 100%; font-size: .8rem; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; background: none; border: 0; padding: 0; min-height: 22px; cursor: pointer; }
+  body.in-matrix table.land .pl-top { display: flex; align-items: center; gap: .2rem; min-width: 0; height: 24px; }
+  body.in-matrix table.land .pl-top .pl-name { flex: 1; min-width: 0; }
+  body.in-matrix table.land .pl-top .eye { flex: none; width: 24px; height: 24px; min-height: 24px; min-width: 24px; }
+  body.in-matrix table.land .pl-sub { display: flex; align-items: center; gap: .2rem; min-width: 0; height: 20px; }
+  body.in-matrix table.land .pl-sub .report { flex: none; width: 20px; height: 20px; min-width: 20px; min-height: 20px; }
+  body.in-matrix table.land .pl-fac { flex: 1; min-width: 0; font-size: .62rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.in-matrix table.land .disp-chip { flex: none; max-width: 52%; font-size: .56rem; font-weight: 800; padding: .05rem .3rem; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid var(--ink); }
+  body.in-matrix table.land .rh .pl-name { font-size: .72rem; }
+  body.in-matrix table.land .rh .rh-row .pl-name { flex: 1; min-width: 0; }
+  /* Vista invertida horizontal */
+  body.in-matrix .land-title { margin: 0; font-family: var(--display); font-size: .9rem; }
+  body.in-matrix .land-title .badge { font-size: .65rem; padding: .05rem .4rem; }
+  body.in-matrix table.flipland col.col-name { width: 150px; }
+  body.in-matrix table.flipland col.col-rival { width: 120px; }
+  body.in-matrix table.flipland col.col-avg { width: 52px; }
+  body.in-matrix table.flipland .fh { text-align: center; }
+  body.in-matrix table.flipland .fh .pl-top { justify-content: center; }
+  body.in-matrix table.flipland .fh .pl-name { text-align: center; }
+  body.in-matrix table.flipland .cell-sel.ro { display: block; height: 30px; line-height: 30px; font-weight: 800; border-radius: 10px; text-align: center; font-size: .95rem; }
+  body.in-matrix table.flipland .star { display: none; }
+}
+
+/* Horizontal: los anchos de columna son los de la hoja de estilos; el contenido se recorta, no ensancha la tabla */
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
+  body.in-matrix table.land { table-layout: fixed; width: auto; min-width: 100%; }
+  body.in-matrix table.land th, body.in-matrix table.land td { overflow: hidden; }
+}
+
+/* Vista invertida horizontal: tabla de ancho fijo y columnas de jugadores del mismo ancho */
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
+  body.in-matrix table.flipland { width: 100%; table-layout: fixed; }
+  body.in-matrix table.flipland col.col-name { width: 150px; }
+  body.in-matrix table.flipland col.col-rival { width: 110px; }
+  body.in-matrix table.flipland col.col-avg { width: 52px; }
+  body.in-matrix table.flipland tbody th.sticky { overflow: hidden; }
+  body.in-matrix table.flipland .fh .pl-name { font-size: .72rem; }
 }
