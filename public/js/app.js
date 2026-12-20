@@ -479,6 +479,8 @@ $('new-form').addEventListener('submit', async (e) => {
 // ---------- Torneo: carga y guardado ----------
 async function openTournament(id) {
   setMatrixMode(true);
+  // Al abrir una matriz, la tabla empieza en el inicio (no desplazada por el foco)
+  requestAnimationFrame(() => { const w = document.querySelector('.table-wrap'); if (w) { w.scrollLeft = 0; w.scrollTop = 0; } });
   if (S.aiBusy) return setStatus('Consulta en curso, espere a que termine.', 'error');
   S.flip = false;
   await flush();
@@ -835,7 +837,7 @@ function renderPanel() {
     <div class="panel-head">
       <div class="rival-title">
         <label for="rival-name">Equipo rival</label>
-        <input id="rival-name" data-action="rival-title" value="${esc(m.rivalName)}" maxlength="60">
+        <input id="rival-name" aria-label="Nombre del equipo rival" data-action="rival-title" value="${esc(m.rivalName)}" maxlength="60">
       </div>
       <p class="hint">${isFirst
         ? 'Matriz 1: define tus jugadores en las filas. Se comparten con todas las matrices.'
@@ -1814,3 +1816,106 @@ function showImportReport(report) {
   dlg.querySelector('#import-close').addEventListener('click', () => dlg.close());
   dlg.showModal();
 }
+
+
+// ---------- Hoja de edición de una casilla: móvil en horizontal (pantalla táctil, poca altura) ----------
+const touchLandscape = () => window.matchMedia('(orientation: landscape) and (max-height: 540px) and (max-width: 1024px)').matches;
+const CELL_SCALE = { 1: ['#A61C00', '#fff'], 2: ['#E06666', '#17151a'], 3: ['#E69138', '#17151a'], 4: ['#F1C232', '#17151a'],
+  5: ['#93C47D', '#17151a'], 6: ['#6AA84F', '#fff'], 7: ['#00FF00', '#17151a'] };
+
+function openCellSheet(sel) {
+  const cell = sel.closest('td');
+  const star = cell?.querySelector('.star');
+  const title = sel.getAttribute('aria-label') || 'Casilla';
+  const dlg = document.createElement('dialog');
+  dlg.className = 'cell-sheet';
+  const vals = Object.keys(CELL_SCALE).map((v) => {
+    const [bg, fg] = CELL_SCALE[v];
+    const on = String(sel.value) === v ? ' on' : '';
+    return `<button type="button" class="cs-val${on}" data-v="${v}" style="background:${bg};color:${fg}">${v}</button>`;
+  }).join('');
+  const mapOn = star?.getAttribute('aria-pressed') === 'true';
+  dlg.innerHTML = `<div class="cs-grip"></div>
+    <div class="cs-left"><h3>${esc(title)}</h3><p class="sub">Valor del cruce (1 = pierde de forma clara · 7 = gana de forma clara)</p>
+      <div class="cs-vals">${vals}</div></div>
+    <div class="cs-right"><span class="cs-lbl">Elegir mapa</span>
+      <div class="cs-map"><button type="button" class="cs-no${mapOn ? '' : ' on'}" data-map="0">No</button>
+      <button type="button" class="cs-si${mapOn ? ' on' : ''}" data-map="1">Sí</button></div>
+      <button type="button" class="cs-done">Hecho</button></div>`;
+  document.body.appendChild(dlg);
+  const close = () => { dlg.close(); dlg.remove(); };
+  dlg.addEventListener('close', () => dlg.remove());
+  dlg.querySelectorAll('.cs-val').forEach((b) => b.addEventListener('click', () => {
+    sel.value = b.dataset.v;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    close();
+  }));
+  dlg.querySelectorAll('[data-map]').forEach((b) => b.addEventListener('click', () => {
+    const want = b.dataset.map === '1';
+    const now = star?.getAttribute('aria-pressed') === 'true';
+    if (star && want !== now) star.click(); // usa el mismo camino que el icono de la matriz
+    dlg.querySelector('.cs-si').classList.toggle('on', want);
+    dlg.querySelector('.cs-no').classList.toggle('on', !want);
+  }));
+  dlg.querySelector('.cs-done').addEventListener('click', close);
+  dlg.showModal();
+}
+
+// En móvil tumbado, tocar una casilla abre la hoja en lugar del desplegable nativo
+['pointerdown', 'mousedown'].forEach((type) => document.addEventListener(type, (e) => {
+  if (!touchLandscape()) return;
+  const sel = e.target.closest?.('select.cell-sel[data-action="cell"]');
+  if (!sel || sel.disabled) return;
+  e.preventDefault();
+  if (type === 'pointerdown') openCellSheet(sel);
+}, true));
+
+
+// ---------- Matriz en horizontal: ejército y disposición debajo del nombre del jugador ----------
+// Solo actúa en horizontal dentro de la matriz; en escritorio no hace nada.
+function compactPlayersLandscape() {
+  const table = document.querySelector('#matrix-panel table.matrix');
+  if (!table) return;
+  const on = touchLandscape() && document.body.classList.contains('in-matrix');
+  // Juegos sin disposiciones (p. ej. Age of Sigmar): no se muestra nada de disposición
+  const game = S.meta?.games?.find((g) => g.key === S.T?.game);
+  const noDisp = game?.dispositions === false;
+  document.body.classList.toggle('no-disp', on && noDisp);
+  table.querySelectorAll('thead th').forEach((th) => {
+    const t = th.textContent.trim().toUpperCase();
+    if (t.startsWith('EJÉRCITO') || t.startsWith('DISPOSICIÓN')) th.classList.toggle('pl-hide', on);
+  });
+  table.querySelectorAll('tbody tr').forEach((tr) => {
+    const cells = tr.children;
+    if (cells.length < 2) return;
+    const name = cells[0]; const fac = cells[1];
+    // Solo es columna de disposición si la celda lo es de verdad (en Sigmar no existe)
+    const disp = cells[2]?.classList.contains('c-disp') ? cells[2] : null;
+    const isOwnRow = !!fac.querySelector('.fac-sel');
+    if (!isOwnRow) return;
+    if (on && !name.querySelector('.pl-sub')) {
+      const sub = document.createElement('div');
+      sub.className = 'pl-sub';
+      const facSel = fac.querySelector('select, .fac-sel');
+      const facText = facSel?.tagName === 'SELECT' ? (facSel.selectedOptions[0]?.textContent || '') : (facSel?.textContent || '');
+      const span = document.createElement('span');
+      span.className = 'pl-fac';
+      span.textContent = facText.trim();
+      sub.appendChild(span);
+      const chip = disp?.querySelector('.disp-sel') || null;
+      if (chip) { const c = chip.cloneNode(true); c.classList.add('pl-chip'); c.setAttribute('aria-hidden', 'true'); sub.appendChild(c); }
+      sub.title = `${facText.trim()}${chip ? ' · ' + chip.textContent.trim() : ''}`;
+      name.appendChild(sub);
+    }
+    if (!on) name.querySelector('.pl-sub')?.remove();
+    fac.classList.toggle('pl-hide', on);
+    if (disp) disp.classList.toggle('pl-hide', on);
+  });
+}
+let plBusy = false;
+new MutationObserver(() => {
+  if (plBusy) return;
+  plBusy = true;
+  try { compactPlayersLandscape(); } finally { plBusy = false; }
+}).observe(document.getElementById('matrix-panel') || document.body, { childList: true, subtree: true });
+window.addEventListener('resize', () => compactPlayersLandscape());

@@ -587,7 +587,7 @@ table.matrix.no-disp thead tr:nth-child(3) { display: none; }
 
 /* ===== Versión móvil (≤ 820 px). No afecta al escritorio. ===== */
 .tabs-select { display: none; }
-@media (max-width: 820px), (pointer: coarse) and (max-height: 540px) {
+@media (max-width: 820px), (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
   /* Equipos rivales: selector en lugar de pestañas diminutas */
   .tabs-bar { display: none; }
   .tabs-select {
@@ -630,7 +630,7 @@ table.matrix.no-disp thead tr:nth-child(3) { display: none; }
 
 
 /* ===== Móvil tumbado (pantalla táctil, poca altura). El escritorio no se ve afectado. ===== */
-@media (pointer: coarse) and (max-height: 540px) {
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
   .site { padding-top: .2rem; padding-bottom: .2rem; }
   .main { padding: .4rem; }
   /* Cabecera del torneo compacta: una fila */
@@ -650,4 +650,203 @@ table.matrix.no-disp thead tr:nth-child(3) { display: none; }
   /* Predicción siempre visible debajo de la tabla */
   .ai-help { padding: .4rem .2rem; }
   .ai-help .btn { min-height: 38px; }
+}
+
+
+/* ===== Móvil (vertical y tumbado): columnas de jugadores compactas para que quepan los rivales ===== */
+@media (max-width: 820px), (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
+  table.matrix col.col-name { width: 6.8rem; }
+  table.matrix col.col-fac { width: 5.2rem; }
+  table.matrix col.col-disp { width: 4.6rem; }
+  table.matrix col.col-avg { width: 2.8rem; }
+  table.matrix col.col-hidden { width: 1.6rem; }
+  table.matrix th.sticky, table.matrix td.sticky { padding-left: .3rem; padding-right: .3rem; }
+  table.matrix .name-in, table.matrix .fac-sel, table.matrix .disp-sel { font-size: .72rem; min-height: 30px; padding-left: .3rem; padding-right: .3rem; }
+  table.matrix td.cell { min-width: 64px; }
+  table.matrix col.col-rival { width: auto; }
+}
+
+
+/* ===== Aplicación de las previsualizaciones móviles (versión final) ===== */
+
+/* Móvil en horizontal: la matriz completa, sin límite de altura; la página se desplaza */
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
+  table.matrix td .cell-sel, table.matrix td.cell .cell-sel { min-height: 30px; height: 30px; font-size: 14px; }
+  table.matrix td.cell { height: 36px; }
+  .ai-help { position: static; padding: .5rem .3rem .3rem; }
+  .ai-help .btn { min-height: 38px; }
+
+  /* Hoja de edición tumbada: sube desde abajo sobre la matriz atenuada */
+  dialog.cell-sheet {
+    position: fixed; inset: auto 0 0 0; margin: 0; width: 100%; max-width: none; max-height: none;
+    height: 200px; border: 0; border-radius: 18px 18px 0 0; background: #fff; color: var(--ink);
+    box-shadow: 0 -10px 28px rgba(0,0,0,.16); padding: .6rem 1.2rem .8rem;
+    display: grid; grid-template-columns: 1.2fr 1fr; gap: 1rem; align-items: start;
+  }
+  dialog.cell-sheet::backdrop { background: rgba(23,21,26,.15); }
+  .cs-grip { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); width: 44px; height: 5px; border-radius: 3px; background: var(--line); }
+  .cs-left h3 { margin: .4rem 0 0; font-size: .95rem; }
+  .cs-left .sub { color: var(--muted); font-size: .74rem; margin: .1rem 0 .5rem; }
+  .cs-vals { display: grid; grid-template-columns: repeat(7, 1fr); gap: .35rem; }
+  .cs-val { height: 44px; border-radius: 10px; border: 0; font-weight: 800; font-size: 1rem; cursor: pointer; }
+  .cs-val.on { outline: 3px solid #17151a; outline-offset: 2px; }
+  .cs-right { display: flex; flex-direction: column; gap: .5rem; }
+  .cs-lbl { font-size: .66rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .cs-map { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+  .cs-map button { height: 40px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-weight: 700; font-size: .85rem; cursor: pointer; }
+  .cs-map button.on { background: #6AA84F; color: #fff; border-color: transparent; }
+  .cs-done { height: 42px; border-radius: 10px; background: var(--yellow); color: #fff; font-weight: 800; border: 0; font-size: .9rem; cursor: pointer; }
+}
+
+/* Móvil (vertical y tumbado): login y administración */
+@media (max-width: 820px), (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
+  /* Login: los dos botones uno debajo de otro, a todo el ancho */
+  #v-login .panel.narrow { width: 100%; max-width: none; }
+  #v-login .login-actions { flex-direction: column; }
+  #v-login .login-actions .btn { width: 100%; flex: none; }
+
+  /* Administración: tabla convertida en tarjetas, una por usuario */
+  #v-admin table:has(#users-body) thead { display: none; }
+  #v-admin table:has(#users-body), #v-admin table:has(#users-body) tbody { display: block; width: 100%; border: 0; background: none; }
+  #v-admin table:has(#users-body) tr { display: block; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: .6rem .7rem; margin-bottom: .5rem; }
+  #v-admin table:has(#users-body) td { display: flex; justify-content: space-between; align-items: center; gap: .6rem; border: 0; padding: .25rem 0; min-width: 0; }
+  #v-admin table:has(#users-body) td::before { content: attr(data-label); font-size: .66rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  #v-admin table:has(#users-body) td[data-label="Usuario"] { font-weight: 800; }
+  #v-admin table:has(#users-body) td[data-label="Usuario"]::before { display: none; }
+  #v-admin table:has(#users-body) td[data-label="Acciones"] { flex-wrap: wrap; justify-content: flex-start; }
+  #v-admin table:has(#users-body) td[data-label="Acciones"]::before { width: 100%; }
+  #v-admin table:has(#users-body) td[data-label="Acciones"] .btn { flex: 1 1 auto; }
+}
+
+
+
+
+/* ===== Matriz en horizontal (móvil): la página ocupa la pantalla; la matriz hace scroll en vertical y horizontal ===== */
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
+  body.in-matrix { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  body.in-matrix .site { flex: none; }
+  body.in-matrix .main { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: .3rem .5rem; }
+  body.in-matrix #v-tournament { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  body.in-matrix .t-head { flex: none; padding: .1rem 0; }
+  body.in-matrix .t-head .meta { display: none; }
+  body.in-matrix .t-head h1 { font-size: .85rem; }
+  body.in-matrix .tabs-select { flex: none; min-height: 34px; margin: .15rem 0; font-size: 14px; }
+  body.in-matrix #matrix-panel { flex: 1; min-height: 0; margin: .2rem 0 0; padding: .3rem .4rem; overflow: hidden; }
+  body.in-matrix #matrix-panel .panel-head .hint { display: none; }
+  body.in-matrix .table-wrap { flex: 1; min-height: 0; overflow: auto; max-height: none; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  table.matrix td .star, table.matrix td .map-btn { width: 26px; min-width: 26px; height: 26px; min-height: 26px; padding: 0; }
+  table.matrix td .cell-sel { min-width: 34px; min-height: 30px; height: 30px; font-size: 14px; padding: 0 2px; }
+  table.matrix th.sticky, table.matrix td.sticky { position: sticky; left: 0; z-index: 2; background: #fff; }
+  table.matrix thead th { position: sticky; top: 0; z-index: 3; }
+}
+
+
+/* Matriz en horizontal: anchos fijos por columna. Si no caben, la tabla se desplaza en horizontal. */
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
+  body.in-matrix table.matrix { table-layout: fixed; width: max-content; min-width: 100%; }
+  body.in-matrix table.matrix col.col-name { width: 104px; }
+  body.in-matrix table.matrix col.col-fac { width: 84px; }
+  body.in-matrix table.matrix col.col-disp { width: 84px; }
+  body.in-matrix table.matrix col.col-rival { width: 128px; }
+  body.in-matrix table.matrix col.col-avg { width: 44px; }
+  body.in-matrix table.matrix .eye, body.in-matrix table.matrix .report { width: 30px; min-width: 30px; height: 30px; min-height: 30px; }
+  body.in-matrix table.matrix .rival-name-in { min-width: 66px; }
+}
+
+
+/* Accesibilidad: el título recibe el foco al abrir una matriz; el contorno solo aparece con teclado */
+/* El título no está en el orden de tabulación (tabindex=-1): solo recibe foco al abrir la vista */
+#tournament-title:focus { outline: none; }
+
+
+/* Matriz en vertical de móvil: mismos anchos fijos que en horizontal; la tabla se desplaza en horizontal */
+@media (max-width: 820px) {
+  table.matrix { table-layout: fixed; width: max-content; min-width: 100%; }
+  table.matrix col.col-name { width: 104px; }
+  table.matrix col.col-fac { width: 84px; }
+  table.matrix col.col-disp { width: 84px; }
+  table.matrix col.col-rival { width: 128px; }
+  table.matrix col.col-avg { width: 44px; }
+  table.matrix .eye, table.matrix .report { width: 30px; min-width: 30px; height: 30px; min-height: 30px; }
+  table.matrix .rival-name-in { min-width: 66px; }
+}
+
+
+/* Móvil: la fila de promedio va al final del desplazamiento y no tapa las filas de jugadores */
+@media (max-width: 820px), (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
+  table.matrix tfoot th, table.matrix tfoot td { position: static; }
+}
+
+
+/* Títulos que reciben foco por script (tabindex=-1, fuera del orden de tabulación): sin contorno */
+h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus, main[tabindex="-1"]:focus, section[tabindex="-1"]:focus { outline: none; }
+
+
+/* ===== Horizontal: se ajusta a la previsualización aprobada (1-matriz-horizontal) ===== */
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
+  /* Cabecera de la app compacta: una barra fina */
+  body.in-matrix .site { padding: .15rem .5rem; }
+  body.in-matrix .site .brand img, body.in-matrix .site img { height: 26px; width: 26px; }
+  body.in-matrix .site button, body.in-matrix .site .btn { min-height: 30px; padding: .15rem .5rem; font-size: .78rem; }
+  body.in-matrix .t-head { align-items: center; }
+  body.in-matrix .t-head h1 { font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60vw; }
+  body.in-matrix .t-tools .icon-btn { width: 30px; height: 30px; min-height: 30px; }
+  body.in-matrix .t-tools .icon-btn svg { width: 16px; height: 16px; }
+  body.in-matrix #matrix-panel .panel-head { padding: 0; gap: .3rem; }
+  body.in-matrix #matrix-panel .panel-head .btn { min-height: 30px; font-size: .75rem; padding: .1rem .5rem; }
+
+  /* Columnas de jugadores estrechas, con el texto recortado; el nombre completo queda en el título */
+  body.in-matrix table.matrix col.col-name { width: 92px; }
+  body.in-matrix table.matrix col.col-fac { width: 74px; }
+  body.in-matrix table.matrix col.col-disp { width: 66px; }
+  body.in-matrix table.matrix col.col-rival { width: 118px; }
+  body.in-matrix table.matrix col.col-avg { width: 40px; }
+  body.in-matrix table.matrix { width: 100%; }
+  body.in-matrix table.matrix th, body.in-matrix table.matrix td { padding: .12rem .18rem; }
+  body.in-matrix table.matrix .fac-sel, body.in-matrix table.matrix .disp-sel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .66rem; }
+
+  /* Cabecera de rivales compacta: ojo y lista arriba, nombre, ejército y disposición */
+  body.in-matrix table.matrix thead .cf { height: auto; min-height: 24px; gap: .15rem; }
+  body.in-matrix table.matrix thead tr.r1 th, body.in-matrix table.matrix thead tr.r2 th, body.in-matrix table.matrix thead tr.r3 th { padding: .1rem .15rem; }
+  body.in-matrix table.matrix .eye, body.in-matrix table.matrix .report { width: 24px; min-width: 24px; height: 24px; min-height: 24px; }
+  body.in-matrix table.matrix .rival-name-in { min-height: 24px; height: 24px; font-size: .7rem; min-width: 0; }
+
+  /* Casillas: el valor en un chip ancho, como en la previsualización; estrella y mapa en la hoja de edición */
+  body.in-matrix table.matrix td.cell { min-width: 0; }
+  body.in-matrix table.matrix td .cell-inner { display: block; }
+  body.in-matrix table.matrix td .cell-inner .star,
+  body.in-matrix table.matrix td .cell-inner .map-btn { display: none; }
+  body.in-matrix table.matrix td .cell-sel { width: 100%; min-width: 0; height: 26px; min-height: 26px; font-size: .85rem; }
+  body.in-matrix .table-wrap { overflow-x: auto; overflow-y: auto; }
+}
+
+
+/* Horizontal: altura para ver más filas; la fila de promedio no tapa jugadores */
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
+  body.in-matrix #tournament-meta { display: none; }
+  body.in-matrix #rival-name { height: 30px; min-height: 30px; padding-top: 0; padding-bottom: 0; }
+  body.in-matrix table.matrix tfoot th, body.in-matrix table.matrix tfoot td { position: static !important; }
+}
+
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
+  body.in-matrix table.matrix .fac-sel { padding-right: 16px; background-position: right .15rem center; }
+}
+
+/* Horizontal dentro de la matriz: sin barra superior; ejército y disposición bajo el nombre */
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
+  body.in-matrix .site { display: none; }
+  body.in-matrix table.matrix .pl-hide { display: none; }
+  body.in-matrix table.matrix col.col-fac, body.in-matrix table.matrix col.col-disp { display: none; }
+  body.in-matrix table.matrix col.col-name { width: 150px; }
+  body.in-matrix table.matrix col.col-rival { width: 150px; }
+  body.in-matrix table.matrix col.col-avg { width: 46px; }
+  body.in-matrix .pl-sub { display: flex; align-items: center; gap: .25rem; min-width: 0; margin-top: .15rem; }
+  body.in-matrix .pl-fac { flex: 1; min-width: 0; font-size: .62rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.in-matrix .pl-chip { flex: none; max-width: 56%; min-height: 0; height: auto; font-size: .56rem; padding: .05rem .3rem; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* Sin disposiciones (Age of Sigmar): la fila de disposición de cada rival no se muestra en horizontal */
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
+  body.in-matrix.no-disp table.matrix thead tr.r3 { display: none; }
+  body.in-matrix.no-disp table.matrix .pl-chip { display: none; }
 }
