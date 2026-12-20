@@ -831,9 +831,90 @@ function renderPanel() {
   const foot = cols.map((j) => m.hiddenCols[j] ? '<td class="c-hidden"></td>' :
     `<td class="avg" data-avg-col="${j}">${colAvg(m, j)}</td>`).join('');
 
+  // ---- Vista horizontal (móvil tumbado): tabla propia, mismos controles y acciones que la de escritorio ----
+  const landscapeHtml = () => {
+    const hasD = hasDisp();
+    const rivalTh = (row) => cols.map((j) => {
+      if (m.hiddenCols[j]) return '<th class="c-hidden"></th>';
+      const rv = m.rivals[j];
+      if (row === 1) {
+        const lbl = `columna ${j + 1}${rv.name ? ' (' + rv.name + ')' : ''}`;
+        return `<th scope="col" class="rh"><div class="rh-row">${eyeBtn('toggle-col', j, false, lbl)}<input class="rival-name-in" data-action="rival-player-name" data-j="${j}" value="${esc(rv.name)}" placeholder="Rival ${j + 1}" aria-label="Nombre del jugador rival ${j + 1}"></div></th>`;
+      }
+      if (row === 2) {
+        return `<th scope="col" class="rh"><div class="rh-row">${listControl(j)}<select class="fac-sel" data-action="rival-faction" data-j="${j}" aria-label="Ejército del rival ${j + 1}">${facOpts(rv.faction)}</select></div></th>`;
+      }
+      return `<th scope="col" class="rh c-disp"><div class="rh-row"><select class="disp-sel ${dispClass(rv.disposition)}" data-action="rival-disp" data-j="${j}" aria-label="Disposición del rival ${j + 1}">${dispOpts(rv.disposition)}</select></div></th>`;
+    }).join('');
+    const colsHidden = cols.map((j) => m.hiddenCols[j]);
+    const head1 = `<tr class="r1"><th scope="col" rowspan="${hasD ? 3 : 2}" class="sticky">Jugador</th>${rivalTh(1)}<th scope="col" rowspan="${hasD ? 3 : 2}" class="c-avg">Prom.</th></tr>`;
+    const head2 = `<tr class="r2">${rivalTh(2)}</tr>`;
+    const head3 = hasD ? `<tr class="r3">${rivalTh(3)}</tr>` : '';
+    const rows = cols.map((i) => {
+      const own = T.own[i];
+      const label = `fila ${i + 1}${own.name ? ' (' + own.name + ')' : ''}`;
+      if (m.hiddenRows[i]) {
+        return `<tr class="row-hidden"><th scope="row" colspan="${cols.length + 2}" class="sticky"><div class="cf">${eyeBtn('toggle-row', i, true, label)}<span>Fila oculta: ${esc(own.name || 'Hueco ' + (i + 1))}</span></div></th></tr>`;
+      }
+      const nameCell = isFirst
+        ? `<input class="name-in" data-action="own-name" data-i="${i}" value="${esc(own.name)}" title="${esc(own.name)}" placeholder="Hueco ${i + 1}" aria-label="Nombre del jugador ${i + 1}">`
+        : (own.name ? `<span class="ellipsis" title="${esc(own.name)}">${esc(own.name)}</span>` : `<span class="hueco ellipsis">Hueco ${i + 1}</span>`);
+      const facCell = isFirst
+        ? `<select class="fac-sel" data-action="own-faction" data-i="${i}" aria-label="Ejército del jugador ${i + 1}">${facOpts(own.faction)}</select>`
+        : `<span class="pl-fac">${esc(own.faction || '—')}</span>`;
+      const dispCell = !hasD ? '' : (isFirst
+        ? `<select class="disp-sel ${dispClass(own.disposition)}" data-action="own-disp" data-i="${i}" aria-label="Disposición del jugador ${i + 1}">${dispOpts(own.disposition)}</select>`
+        : (own.disposition ? `<span class="disp-chip ${dispClass(own.disposition)}">${esc(dispOf(own.disposition)?.label)}</span>` : ''));
+      const cells = cols.map((j) => {
+        if (m.hiddenCols[j]) return '<td class="c-hidden"></td>';
+        const v = m.cells[i][j];
+        const onMap = !!ensureMapCells(m, n)[i][j];
+        const rivalName = esc(m.rivals[j].name || 'rival ' + (j + 1));
+        const who = esc(own.name || 'hueco ' + (i + 1));
+        return `<td class="cell ${onMap ? 'cell-map' : ''}"><div class="cell-inner">
+          <select class="cell-sel ${scoreClass(v)}" data-action="cell" data-i="${i}" data-j="${j}" aria-label="Valoración de ${who} contra ${rivalName}">${scoreOpts(v)}</select>
+          <button type="button" class="star" data-action="map" data-i="${i}" data-j="${j}" aria-pressed="${onMap}" aria-label="Elige mapa: ${who} contra ${rivalName}">${markIcon(onMap)}</button>
+        </div></td>`;
+      }).join('');
+      const busy = S.busyRow === i;
+      const locked = S.busyRow !== null;
+      return `<tr class="${busy ? 'row-busy' : ''}" ${busy ? 'aria-busy="true"' : ''}>
+        <th scope="row" class="sticky"><div class="pl-top">${eyeBtn('toggle-row', i, false, label)}
+          <button type="button" class="wand" data-action="suggest-row" data-i="${i}" ${locked ? 'disabled' : ''} aria-label="Sugerir valores para ${esc(own.name || 'hueco ' + (i + 1))} según los datos cargados" title="Sugerir valores según los datos cargados">${busy ? '<span class="spinner" aria-hidden="true"></span>' : WAND_SVG}</button>
+          ${nameCell}</div>
+          <div class="pl-sub">${facCell}${dispCell}</div></th>
+        ${cells}
+        <td class="avg c-avg" data-avg-row="${i}">${rowAvg(m, i)}</td>
+      </tr>`;
+    }).join('');
+    const foot = cols.map((j) => m.hiddenCols[j] ? '<td class="c-hidden"></td>' : `<td class="avg" data-avg-col="${j}">${colAvg(m, j)}</td>`).join('');
+    const colgroupLand = `<colgroup><col class="col-name">${cols.map((j) => (m.hiddenCols[j] ? '<col class="col-hidden">' : '<col class="col-rival">')).join('')}<col class="col-avg"></colgroup>`;
+    return `
+    <div class="land-head">
+      <label class="sr-only" for="rival-name">Equipo rival</label>
+      <input id="rival-name" class="land-rival" aria-label="Nombre del equipo rival" data-action="rival-title" value="${esc(m.rivalName)}" maxlength="60">
+      <div class="land-actions">
+        <button type="button" class="btn small" data-action="legend-open">Leyenda</button>
+        <button type="button" class="btn small icon-btn" data-action="flip-toggle" aria-pressed="false" aria-label="Invertir la matriz" title="Invertir la matriz">${FLIP_SVG}</button>
+        <button type="button" class="btn danger small" data-action="del-matrix" data-id="${m.id}">Eliminar</button>
+      </div>
+    </div>
+    <div class="table-wrap land-wrap">
+      <table class="matrix land${hasD ? '' : ' no-disp'}">
+        <caption class="sr-only">Matriz ${idx + 1}: valoración de tus jugadores frente a los rivales</caption>
+        ${colgroupLand}
+        <thead>${head1}${head2}${head3}</thead>
+        <tbody>${rows}</tbody>
+        <tfoot><tr><th scope="row" class="sticky">Promedio</th>${foot}<td class="avg c-avg" data-avg-all>${allAvg(m)}</td></tr></tfoot>
+      </table>
+    </div>`;
+  };
+  const landMode = touchLandscape() && document.body.classList.contains('in-matrix');
+
   const panel = $('matrix-panel');
   panel.setAttribute('aria-labelledby', `tab-${m.id}`);
-  panel.innerHTML = `
+  if (landMode) panel.innerHTML = landscapeHtml();
+  else panel.innerHTML = `
     <div class="panel-head">
       <div class="rival-title">
         <label for="rival-name">Equipo rival</label>
@@ -1869,53 +1950,3 @@ function openCellSheet(sel) {
   e.preventDefault();
   if (type === 'pointerdown') openCellSheet(sel);
 }, true));
-
-
-// ---------- Matriz en horizontal: ejército y disposición debajo del nombre del jugador ----------
-// Solo actúa en horizontal dentro de la matriz; en escritorio no hace nada.
-function compactPlayersLandscape() {
-  const table = document.querySelector('#matrix-panel table.matrix');
-  if (!table) return;
-  const on = touchLandscape() && document.body.classList.contains('in-matrix');
-  // Juegos sin disposiciones (p. ej. Age of Sigmar): no se muestra nada de disposición
-  const game = S.meta?.games?.find((g) => g.key === S.T?.game);
-  const noDisp = game?.dispositions === false;
-  document.body.classList.toggle('no-disp', on && noDisp);
-  table.querySelectorAll('thead th').forEach((th) => {
-    const t = th.textContent.trim().toUpperCase();
-    if (t.startsWith('EJÉRCITO') || t.startsWith('DISPOSICIÓN')) th.classList.toggle('pl-hide', on);
-  });
-  table.querySelectorAll('tbody tr').forEach((tr) => {
-    const cells = tr.children;
-    if (cells.length < 2) return;
-    const name = cells[0]; const fac = cells[1];
-    // Solo es columna de disposición si la celda lo es de verdad (en Sigmar no existe)
-    const disp = cells[2]?.classList.contains('c-disp') ? cells[2] : null;
-    const isOwnRow = !!fac.querySelector('.fac-sel');
-    if (!isOwnRow) return;
-    if (on && !name.querySelector('.pl-sub')) {
-      const sub = document.createElement('div');
-      sub.className = 'pl-sub';
-      const facSel = fac.querySelector('select, .fac-sel');
-      const facText = facSel?.tagName === 'SELECT' ? (facSel.selectedOptions[0]?.textContent || '') : (facSel?.textContent || '');
-      const span = document.createElement('span');
-      span.className = 'pl-fac';
-      span.textContent = facText.trim();
-      sub.appendChild(span);
-      const chip = disp?.querySelector('.disp-sel') || null;
-      if (chip) { const c = chip.cloneNode(true); c.classList.add('pl-chip'); c.setAttribute('aria-hidden', 'true'); sub.appendChild(c); }
-      sub.title = `${facText.trim()}${chip ? ' · ' + chip.textContent.trim() : ''}`;
-      name.appendChild(sub);
-    }
-    if (!on) name.querySelector('.pl-sub')?.remove();
-    fac.classList.toggle('pl-hide', on);
-    if (disp) disp.classList.toggle('pl-hide', on);
-  });
-}
-let plBusy = false;
-new MutationObserver(() => {
-  if (plBusy) return;
-  plBusy = true;
-  try { compactPlayersLandscape(); } finally { plBusy = false; }
-}).observe(document.getElementById('matrix-panel') || document.body, { childList: true, subtree: true });
-window.addEventListener('resize', () => compactPlayersLandscape());

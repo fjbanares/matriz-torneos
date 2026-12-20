@@ -537,52 +537,6 @@ table.matrix.no-disp .map-btn { display: none; }
 /* Subtítulos de la guía */
 .guide-item h3.guide-sub { font-family: var(--body); font-size: .8rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--red-dark, #7d1a1f); margin: 1.1rem 0 .3rem; }
 
-/* Sin disposiciones (Age of Sigmar): no queda una fila vacía en la cabecera */
-table.matrix.no-disp thead tr:nth-child(3) { display: none; }
-
-/* Pantalla de login: tarjeta centrada, Entrar y El Kuartel en la misma línea y altura */
-#v-login { display: flex; justify-content: center; align-items: flex-start; }
-#v-login .panel.narrow { width: min(440px, 100%); max-width: 440px; margin: 0 auto; }
-.login-actions { display: flex; gap: .6rem; align-items: stretch; margin: .2rem 0 .4rem; }
-.login-actions .btn { flex: 1 1 0; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; text-align: center; white-space: nowrap; }
-.sso-hint { margin: 0 0 .6rem; }
-
-/* Nombre de la aplicación junto al icono */
-.brand { display: flex; align-items: center; gap: .6rem; text-decoration: none; color: inherit; }
-.brand-name { font-family: var(--display); font-size: 1.15rem; letter-spacing: .02em; color: var(--ink); white-space: nowrap; }
-.brand-name-big { text-align: center; font-size: 1.4rem; margin: 0 0 .6rem; }
-
-/* Wordmark "La Matriz" (propuesta B): LA pequeño en rojo y MATRIZ en bloque */
-.wordmark { display: inline-flex; flex-direction: column; line-height: 1; }
-.wm-la { color: var(--red, #c42a32); font-family: var(--display); font-size: .6rem; letter-spacing: .5em; margin-left: .5em; }
-.wm-matriz { color: var(--ink); font-family: var(--display); font-size: 1.25rem; letter-spacing: .02em; margin-top: .15rem; }
-.wordmark-big { display: flex; align-items: center; text-align: center; margin: 0 auto .8rem; }
-.wordmark-big .wm-la { font-size: .9rem; margin-left: 0; margin-right: -.5em; }
-.wordmark-big .wm-matriz { font-size: 2.3rem; }
-.brand .wordmark { margin-left: .1rem; }
-
-/* Aviso del diálogo de compartir cuando falla la consulta a El Kuartel */
-.share-remote-msg { margin: 0 0 .6rem; padding: .5rem .7rem; border: 1px solid var(--danger); border-radius: var(--radius-sm); color: var(--danger); background: var(--red-soft); }
-.share-remote-msg[hidden] { display: none; }
-
-/* Informe de importación de la matriz */
-.import-dlg { width: min(640px, calc(100% - 2rem)); }
-.import-list { margin: .3rem 0 .6rem; padding-left: 1.1rem; font-size: .86rem; line-height: 1.55; }
-.import-list li { margin: .15rem 0; }
-#import-file { display: none !important; }
-
-/* Aviso para girar el móvil en horizontal dentro de un torneo */
-.rotate-overlay { display: none; }
-@media (orientation: portrait) and (max-width: 820px) {
-  body.in-matrix .rotate-overlay {
-    position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: .8rem; padding: 1.5rem; text-align: center;
-    background: var(--bg, #f4efe4); color: var(--ink);
-  }
-  body.in-matrix .rotate-overlay svg { width: 64px; height: 64px; color: var(--yellow); }
-  body.in-matrix .rotate-overlay h2 { margin: 0; font-family: var(--display); font-size: 1.3rem; }
-  body.in-matrix .rotate-overlay p { margin: 0; color: var(--muted); max-width: 30ch; }
-}
 
 
 /* ===== Versión móvil (≤ 820 px). No afecta al escritorio. ===== */
@@ -832,21 +786,60 @@ h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus, main[tabindex="-1"]:focus, sec
   body.in-matrix table.matrix .fac-sel { padding-right: 16px; background-position: right .15rem center; }
 }
 
-/* Horizontal dentro de la matriz: sin barra superior; ejército y disposición bajo el nombre */
+
+
+
+
+/* ===== Matriz horizontal (móvil tumbado): tabla propia. Escritorio no se ve afectado. ===== */
 @media (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
   body.in-matrix .site { display: none; }
-  body.in-matrix table.matrix .pl-hide { display: none; }
-  body.in-matrix table.matrix col.col-fac, body.in-matrix table.matrix col.col-disp { display: none; }
-  body.in-matrix table.matrix col.col-name { width: 150px; }
-  body.in-matrix table.matrix col.col-rival { width: 150px; }
-  body.in-matrix table.matrix col.col-avg { width: 46px; }
-  body.in-matrix .pl-sub { display: flex; align-items: center; gap: .25rem; min-width: 0; margin-top: .15rem; }
-  body.in-matrix .pl-fac { flex: 1; min-width: 0; font-size: .62rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  body.in-matrix .pl-chip { flex: none; max-width: 56%; min-height: 0; height: auto; font-size: .56rem; padding: .05rem .3rem; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.in-matrix #v-tournament { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  body.in-matrix .main { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: .3rem .5rem; }
+  body.in-matrix #matrix-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; margin: 0; padding: .3rem .4rem; gap: .3rem; }
+  body.in-matrix .land-head { display: flex; align-items: center; gap: .4rem; flex: none; }
+  body.in-matrix .land-rival { flex: 1; min-width: 0; min-height: 30px; font-size: .9rem; padding: .1rem .5rem; }
+  body.in-matrix .land-actions { display: flex; gap: .3rem; flex: none; }
+  body.in-matrix .land-actions .btn { min-height: 30px; font-size: .75rem; padding: .1rem .5rem; }
+  body.in-matrix .land-wrap { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; }
+  body.in-matrix table.land { table-layout: fixed; width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: .8rem; }
+  body.in-matrix table.land col.col-name { width: 150px; }
+  body.in-matrix table.land col.col-rival { width: 132px; }
+  body.in-matrix table.land col.col-avg { width: 52px; }
+  body.in-matrix table.land col.col-hidden { width: 24px; }
+  body.in-matrix table.land th, body.in-matrix table.land td { padding: .2rem .25rem; border-bottom: 1px solid var(--line); vertical-align: middle; text-align: center; background: #fff; }
+  body.in-matrix table.land thead th { position: sticky; top: 0; z-index: 3; background: var(--field); }
+  body.in-matrix table.land th.sticky, body.in-matrix table.land tbody th { position: sticky; left: 0; z-index: 2; background: #fff; text-align: left; }
+  body.in-matrix table.land thead th.sticky { z-index: 4; background: var(--field); }
+  body.in-matrix table.land tfoot th, body.in-matrix table.land tfoot td { position: static; background: var(--field); }
+  body.in-matrix table.land .rh-row { display: flex; gap: .2rem; align-items: center; min-width: 0; }
+  body.in-matrix table.land .rh-row > * { min-width: 0; flex: 1; }
+  body.in-matrix table.land .rh-row .eye, body.in-matrix table.land .rh-row .report { flex: none; width: 26px; min-width: 26px; height: 26px; min-height: 26px; }
+  body.in-matrix table.land .rival-name-in, body.in-matrix table.land .rh .fac-sel, body.in-matrix table.land .rh .disp-sel { width: 100%; min-width: 0; height: 26px; min-height: 26px; font-size: .72rem; overflow: hidden; text-overflow: ellipsis; }
+  body.in-matrix table.land .cell-inner { position: relative; }
+  body.in-matrix table.land .star { display: none; }
+  body.in-matrix table.land .cell-sel { width: 100%; height: 30px; min-height: 30px; font-size: .95rem; font-weight: 800; text-align: center; text-align-last: center; border-radius: 10px; }
+  body.in-matrix table.land .pl-top { display: flex; align-items: center; gap: .2rem; min-width: 0; }
+  body.in-matrix table.land .pl-top .name-in, body.in-matrix table.land .pl-top .ellipsis { flex: 1; min-width: 0; font-size: .8rem; height: 28px; }
+  body.in-matrix table.land .pl-top .wand { flex: none; width: 26px; height: 26px; min-height: 26px; }
+  body.in-matrix table.land .pl-top .eye { flex: none; width: 26px; height: 26px; min-height: 26px; min-width: 26px; }
+  body.in-matrix table.land .pl-sub { display: flex; gap: .2rem; align-items: center; min-width: 0; margin-top: .15rem; }
+  body.in-matrix table.land .pl-sub > * { min-width: 0; flex: 1; }
+  body.in-matrix table.land .pl-sub .fac-sel, body.in-matrix table.land .pl-sub .disp-sel, body.in-matrix table.land .pl-sub .pl-fac, body.in-matrix table.land .pl-sub .disp-chip { height: 22px; min-height: 22px; font-size: .62rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.in-matrix table.land .avg { font-weight: 800; }
+  body.in-matrix table.land .row-hidden th { text-align: left; }
+  #tournament-title:focus { outline: none; }
 }
 
-/* Sin disposiciones (Age of Sigmar): la fila de disposición de cada rival no se muestra en horizontal */
-@media (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
-  body.in-matrix.no-disp table.matrix thead tr.r3 { display: none; }
-  body.in-matrix.no-disp table.matrix .pl-chip { display: none; }
+
+/* Aviso para girar el móvil dentro de un torneo (vertical). Oculto en horizontal y en escritorio. */
+.rotate-overlay { display: none; }
+@media (orientation: portrait) and (max-width: 820px) {
+  body.in-matrix .rotate-overlay {
+    position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: .8rem; padding: 1.5rem; text-align: center;
+    background: var(--bg, #f4efe4); color: var(--ink);
+  }
+  body.in-matrix .rotate-overlay svg { width: 64px; height: 64px; color: var(--yellow); }
+  body.in-matrix .rotate-overlay h2 { margin: 0; font-family: var(--display); font-size: 1.3rem; }
+  body.in-matrix .rotate-overlay p { margin: 0; color: var(--muted); max-width: 30ch; }
 }
